@@ -32,11 +32,15 @@ class FavoriteStarStyleTest {
 				"unexpected translation key: " + style.translationKey());
 		}
 		assertEquals(TweakifyModConfig.FAVORITE_STAR_STYLE_STAR, FavoriteStarStyle.STAR.code());
+		assertEquals(TweakifyModConfig.FAVORITE_STAR_STYLE_STAR_TEXTURE,
+			FavoriteStarStyle.STAR_TEXTURE.code());
 		assertEquals(TweakifyModConfig.FAVORITE_STAR_STYLE_NETHER_STAR,
 			FavoriteStarStyle.NETHER_STAR.code());
 		assertEquals(FavoriteStarStyle.STAR, FavoriteStarStyle.fromCode("not-a-style"));
 		assertEquals(FavoriteStarStyle.STAR, FavoriteStarStyle.fromCode(null));
 		assertTrue(FavoriteStarStyle.STAR.usesGlyph(), "the star style must render as a colorable glyph");
+		assertFalse(FavoriteStarStyle.STAR_TEXTURE.usesGlyph(),
+			"the star texture style keeps the pixel-art texture");
 		assertFalse(FavoriteStarStyle.NETHER_STAR.usesGlyph(),
 			"the nether star style keeps its vanilla texture");
 	}

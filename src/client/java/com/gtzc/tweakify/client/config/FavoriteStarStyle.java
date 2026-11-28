@@ -5,15 +5,17 @@ import fi.dy.masa.malilib.config.IConfigOptionListEntry;
 import net.minecraft.resources.Identifier;
 
 /**
- * 收藏星样式：文字星形（★/☆，可配色与缩放）/ 原版下界之星纹理。
+ * 收藏星样式：文字星形（★/☆，可配色与缩放）/ 星形纹理 / 原版下界之星纹理。
  *
- * <p>文字星形走 {@code gui.text}，颜色与尺寸子设置只对它生效；下界之星继续用纹理，
- * 保留原版外观，尺寸按 16px 为基准同比缩放。纹理尺寸与资源 PNG 保持一致
- *（星形 9x9、下界之星 13x13），单元测试会读取资源并校验声明尺寸。
+ * <p>文字星形走 {@code gui.text}，颜色与尺寸子设置只对它生效；两种纹理样式继续用图片，
+ * 尺寸按 16px 为基准同比缩放。纹理尺寸与资源 PNG 保持一致（星形 9x9、下界之星 13x13），
+ * 单元测试会读取资源并校验声明尺寸。
  */
 public enum FavoriteStarStyle implements CodeOptionEntry {
 	STAR(TweakifyModConfig.FAVORITE_STAR_STYLE_STAR,
 		"tweakify-mod.config.general.option.favoriteStarStyle.star", "star", 9, 9),
+	STAR_TEXTURE(TweakifyModConfig.FAVORITE_STAR_STYLE_STAR_TEXTURE,
+		"tweakify-mod.config.general.option.favoriteStarStyle.star_texture", "star", 9, 9),
 	NETHER_STAR(TweakifyModConfig.FAVORITE_STAR_STYLE_NETHER_STAR,
 		"tweakify-mod.config.general.option.favoriteStarStyle.nether_star", "nether_star", 13, 13);
 

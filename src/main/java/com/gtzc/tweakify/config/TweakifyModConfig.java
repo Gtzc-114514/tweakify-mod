@@ -794,12 +794,14 @@ public class TweakifyModConfig {
 		CONFIG_TAB_MODIFIED, CONFIG_TAB_FIX, CONFIG_TAB_OPTIMIZATION, CONFIG_TAB_TESTING,
 		CONFIG_TAB_FAVORITES);
 
-	// 收藏星样式：自绘星形 / 原版下界之星。
+	// 收藏星样式：文字星形（可配色）/ 星形纹理 / 原版下界之星纹理。
 	public static final String FAVORITE_STAR_STYLE_STAR = "star";
+	public static final String FAVORITE_STAR_STYLE_STAR_TEXTURE = "star_texture";
 	public static final String FAVORITE_STAR_STYLE_NETHER_STAR = "nether_star";
 	public static final String DEFAULT_FAVORITE_STAR_STYLE = FAVORITE_STAR_STYLE_STAR;
 	public static final List<String> SUPPORTED_FAVORITE_STAR_STYLES = List.of(
-		FAVORITE_STAR_STYLE_STAR, FAVORITE_STAR_STYLE_NETHER_STAR);
+		FAVORITE_STAR_STYLE_STAR, FAVORITE_STAR_STYLE_STAR_TEXTURE,
+		FAVORITE_STAR_STYLE_NETHER_STAR);
 
 	// 收藏星位置：配置行右侧（贴在重置/打开按钮右边）或行首左侧。
 	public static final String FAVORITE_STAR_POSITION_RIGHT = "right";
