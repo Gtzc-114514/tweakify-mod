@@ -154,7 +154,14 @@ public class TweakifyModConfigOptionWidget extends WidgetConfigOption {
 	private int computeLabelShift() {
 		TweakifyModConfigScreen.NodeInfo info = TweakifyModConfigScreen.getNodeInfo(this.config);
 		int depth = info == null ? 0 : info.depth();
-		return depth * INDENT_WIDTH + LABEL_OFFSET + FavoriteStarRenderer.leftStarShift();
+		return depth * INDENT_WIDTH + LABEL_OFFSET
+			+ FavoriteStarRenderer.leftStarShift(this.isFavoritesTab());
+	}
+
+	// 当前行是否处于收藏标签：收藏标签内星标始终保留，即使关闭了侧边星标。
+	private boolean isFavoritesTab() {
+		return this.host instanceof TweakifyModConfigScreen screen
+			&& screen.currentTab() == TweakifyModConfigScreen.ConfigTab.FAVORITES;
 	}
 
 	// 父类把名称标签加在 this.x，这里按缩进向右平移。
@@ -176,7 +183,8 @@ public class TweakifyModConfigOptionWidget extends WidgetConfigOption {
 			return;
 		}
 		this.addWidget(new ExpandToggleWidget(
-			this.x + FavoriteStarRenderer.leftStarShift() + info.depth() * INDENT_WIDTH,
+			this.x + FavoriteStarRenderer.leftStarShift(this.isFavoritesTab())
+				+ info.depth() * INDENT_WIDTH,
 			this.y + CONTROL_SHIFT, info.expanded(),
 			() -> {
 				if (this.host instanceof TweakifyModConfigScreen screen) {
@@ -261,7 +269,7 @@ public class TweakifyModConfigOptionWidget extends WidgetConfigOption {
 		TweakifyModConfigScreen screen = this.host instanceof TweakifyModConfigScreen target ? target : null;
 		boolean favoritesTab = screen != null
 			&& screen.currentTab() == TweakifyModConfigScreen.ConfigTab.FAVORITES;
-		if (FavoriteStarRenderer.starsHidden() && !favoritesTab) {
+		if ((!FavoriteStarRenderer.isEnabled() || FavoriteStarRenderer.starsHidden()) && !favoritesTab) {
 			return;
 		}
 		int starX;

@@ -68,8 +68,14 @@ public final class FavoriteStarRenderer {
 	}
 
 	// 左侧星标占用的行首宽度：标签、展开按钮与配置键整体右移这个量。
-	public static int leftStarShift() {
-		return isStarOnLeft() ? starSize() + ROW_STAR_GAP : 0;
+	// 星标被隐藏时不再预留空白；收藏标签内星标始终保留，因此按 favoritesTab 区分。
+	public static int leftStarShift(boolean favoritesTab) {
+		if (!isStarOnLeft()
+			|| !isEnabled()
+			|| (starsHidden() && !favoritesTab)) {
+			return 0;
+		}
+		return starSize() + ROW_STAR_GAP;
 	}
 
 	// 来源跳转子开关：收藏标签内点击名称跳回原标签。

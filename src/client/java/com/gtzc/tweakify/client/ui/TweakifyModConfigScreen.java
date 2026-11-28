@@ -508,15 +508,10 @@ public class TweakifyModConfigScreen extends GuiConfigsBase {
 			this.getListWidget().resetScrollbarPosition();
 		}
 		this.initGui();
-		List<IConfigBase> visible = visibleConfigs(target);
-		int index = -1;
-		for (int i = 0; i < visible.size(); i++) {
-			if (visible.get(i).getName().equals(configName)) {
-				index = i;
-				break;
-			}
-		}
+		// 行号必须取实际显示列表：搜索过滤、日志清理操作项与档案编辑器都会改变行号，
+		// 配置树的可见集合与实际列表不同源。
 		TweakifyModConfigListWidget list = configList();
+		int index = list == null ? -1 : list.indexOfDisplayed(configName);
 		if (list != null && index >= 0) {
 			list.restoreScrollPosition(index, 0);
 		}

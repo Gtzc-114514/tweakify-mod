@@ -279,6 +279,18 @@ public class TweakifyModConfigListWidget extends WidgetListConfigOptions {
 			this.maxScrollPixels());
 	}
 
+	// 按实际显示列表取行号：搜索过滤与“立刻清理/档案编辑器”插入项都会改变行号，
+	// 不能用配置树的可见集合计算滚动位置。
+	int indexOfDisplayed(String configName) {
+		for (int i = 0; i < this.listContents.size(); i++) {
+			IConfigBase config = this.listContents.get(i).getConfig();
+			if (config != null && configName.equals(config.getName())) {
+				return i;
+			}
+		}
+		return -1;
+	}
+
 	// 当前应用到布局的亚行像素偏移：界面层恢复滚动位置时与行号一起使用。
 	int scrollPixelOffset() {
 		return this.appliedPixelOffset;
@@ -621,6 +633,9 @@ public class TweakifyModConfigListWidget extends WidgetListConfigOptions {
 	@Override
 	public int getMaxNameLengthWrapped(List<GuiConfigsBase.ConfigOptionWrapper> list) {
 		int maxLength = 0;
+		boolean favoritesTab = this.parent instanceof TweakifyModConfigScreen screen
+			&& screen.currentTab() == TweakifyModConfigScreen.ConfigTab.FAVORITES;
+		int starShift = FavoriteStarRenderer.leftStarShift(favoritesTab);
 		for (GuiConfigsBase.ConfigOptionWrapper wrapper : list) {
 			if (wrapper.getType() != GuiConfigsBase.ConfigOptionWrapper.Type.CONFIG) {
 				continue;
@@ -632,7 +647,7 @@ public class TweakifyModConfigListWidget extends WidgetListConfigOptions {
 			TweakifyModConfigScreen.NodeInfo info = TweakifyModConfigScreen.getNodeInfo(option);
 			int indent = (info == null ? 0 : info.depth()) * TweakifyModConfigOptionWidget.INDENT_WIDTH
 				+ TweakifyModConfigOptionWidget.LABEL_OFFSET
-				+ FavoriteStarRenderer.leftStarShift();
+				+ starShift;
 			maxLength = Math.max(maxLength, this.getStringWidth(option.getConfigGuiDisplayName()) + indent);
 			maxLength = Math.max(maxLength, this.getStringWidth(option.getName()) + indent);
 		}
