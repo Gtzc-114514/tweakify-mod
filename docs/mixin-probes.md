@@ -79,13 +79,13 @@ mixin 文件             : 48 个含注入/探针的文件（其中两处刻意�
 当前实测（2026-11-29，同一脚本口径；新增注入点后请重跑本节脚本并同步此块）：
 
 ```
-非注释 require = 0 注解 : 84
-HookProbe.markOnce 调用 : 87
+非注释 require = 0 注解 : 87
+HookProbe.markOnce 调用 : 90
 AtomicBoolean 探针字段  : 62
-mixin 文件             : 61 个含注入/探针的文件
+mixin 文件             : 62 个含注入/探针的文件
 ```
 
-当前共 5 个文件不配平（84 个 `require = 0` 注入点已全部有探针）：
+当前共 5 个文件不配平（87 个 `require = 0` 注入点已全部有探针）：
 
 - 上表两处：探针不在注入点内 / 一注多探针；
 - `CreateWorldScreenExperimentalPackMixin`、`LocatorBarHeadsMixin`、`WorldOpenFlowsExperimentalWarningMixin`
@@ -106,6 +106,11 @@ mixin 文件             : 61 个含注入/探针的文件
 > `KeyboardHandlerNarratorHotkeyMixin`（`disableNarratorHotkey`）与
 > `PlayerDismountEntityMixin`（`dismountEntity`）。HUD/标题界面/按键处理都是其它模组的
 > 常见改写目标，统一用 `require = 0` + 探针；HUD 与字幕在每帧路径上，使用 AtomicBoolean 重载。
+>
+> 2026-11-29 再新增 3 个探针：`LivingEntityPetDamageMixin`（`disablePetDamage`，服务端伤害入口）
+> 与 `ToastManagerTutorialToastMixin` 的 `hideAdvancementToasts` / `hideRecipeToasts`。
+> 同时新增 `BlockBehaviourRandomTickAccess`（`@Invoker("randomTick")`）供骨粉催熟紫颂复用原版
+> 生长逻辑，该接口没有 `require = 0` 注入点，不计入探针统计。
 
 最近补齐的 8 处（`56f1e07` 补齐，`604cd94` 统一字段命名）：
 

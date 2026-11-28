@@ -1,6 +1,7 @@
 package com.gtzc.tweakify.client.render;
 
 import com.gtzc.tweakify.TweakifyMod;
+import com.gtzc.tweakify.client.config.FavoriteStarPosition;
 import com.gtzc.tweakify.client.config.FavoriteStarStyle;
 import com.gtzc.tweakify.config.TweakifyModConfig;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -31,6 +32,30 @@ public final class FavoriteStarRenderer {
 	public static boolean isEnabled() {
 		TweakifyModConfig config = TweakifyMod.config();
 		return config.general.favoriteSystem;
+	}
+
+	// 显示配置行收藏星标子开关：关闭后只隐藏配置行上的星标，存档列表星标常显，
+	// 避免隐藏星标后无法取消收藏存档（收藏存档仍受删除保护）。
+	public static boolean showStars() {
+		TweakifyModConfig config = TweakifyMod.config();
+		return config.general.favoriteShowStars;
+	}
+
+	// 配置行星标是否已隐藏（收藏标签仍保留星标作为取消收藏入口）。
+	public static boolean starsHidden() {
+		return !showStars();
+	}
+
+	// 收藏星是否放在配置行行首（否则贴在控件行右侧）。
+	public static boolean isStarOnLeft() {
+		TweakifyModConfig config = TweakifyMod.config();
+		return FavoriteStarPosition.fromCode(config.general.favoriteStarPosition)
+			== FavoriteStarPosition.LEFT;
+	}
+
+	// 左侧星标占用的行首宽度：标签、展开按钮与配置键整体右移这个量。
+	public static int leftStarShift() {
+		return isStarOnLeft() ? SIZE + ROW_STAR_GAP : 0;
 	}
 
 	// 当前样式：配置尚未加载时按默认（自绘星形）处理。
@@ -86,6 +111,11 @@ public final class FavoriteStarRenderer {
 	// 配置行星标：贴在控件行最右侧按钮（重置/打开）右边，而不是行尾。
 	static int rowStarX(int controlsRight) {
 		return controlsRight + ROW_STAR_GAP;
+	}
+
+	// 左侧模式：星标固定在行首，标签与展开按钮由控件布局整体右移。
+	public static int rowLeftStarX(int rowX) {
+		return rowX + ROW_STAR_GAP;
 	}
 
 	// 星标右侧留白内放不下时返回 -1（不显示）：

@@ -262,6 +262,37 @@ class TweakifyModConfigScreenTest {
 		}
 	}
 
+	// 收藏置顶：含收藏项的分组整体移到当前标签最前；关闭子设置后恢复目录顺序。
+	@Test
+	void favoritePinMovesFavoritedGroupToTop(@TempDir Path tempDir) {
+		TweakifyModConfig previousConfig = TweakifyMod.config();
+		TweakifyModConfig config = new TweakifyModConfig();
+		config.general.favoritePin = true;
+		TweakifyModTestSupport.installConfig(config);
+		FavoritesStorage.resetForTest(tempDir.resolve(FavoritesStorage.FILE_NAME));
+		try {
+			// 收藏父分组下的子项也应把整组置顶（父子按组移动）。
+			assertTrue(FavoritesStorage.toggleConfigFavorite("cameraMotionIntensity"));
+			List<String> pinned = TweakifyModConfigScreen.visibleConfigs(
+				TweakifyModConfigScreen.ConfigTab.ALL).stream().map(IConfigBase::getName).toList();
+			assertEquals("cameraMotion", pinned.get(0),
+				"the favorited group must be pinned to the top");
+			assertFalse(pinned.contains("cameraMotionIntensity"),
+				"collapsed groups must not leak child rows into the visible list");
+
+			config.general.favoritePin = false;
+			List<String> unpinned = TweakifyModConfigScreen.visibleConfigs(
+				TweakifyModConfigScreen.ConfigTab.ALL).stream().map(IConfigBase::getName).toList();
+			assertEquals("language", unpinned.get(0),
+				"disabling pin must restore the catalog order");
+		} finally {
+			AsyncFileWriter.drain(15_000L);
+			FavoritesStorage.clearForTest();
+			TweakifyModTestSupport.installConfig(previousConfig);
+			TweakifyModConfigScreen.visibleConfigs(TweakifyModConfigScreen.ConfigTab.ALL);
+		}
+	}
+
 	// 搜索必须能看到折叠分组里的子项，否则搜索父项后子项永远打不开。
 	@Test
 	void searchConfigsIgnoreGroupExpansion() {
@@ -344,6 +375,7 @@ class TweakifyModConfigScreenTest {
 		TweakifyModConfig previousConfig = TweakifyMod.config();
 		TweakifyModConfig config = new TweakifyModConfig();
 		config.general.favoriteIncludeChildren = false;
+		config.general.favoriteGlobalSearch = false;
 		TweakifyModTestSupport.installConfig(config);
 		FavoritesStorage.resetForTest(tempDir.resolve(FavoritesStorage.FILE_NAME));
 		try {
@@ -367,11 +399,53 @@ class TweakifyModConfigScreenTest {
 		}
 	}
 
+	// 收藏页全局搜索：开启时搜索范围覆盖全部配置，清空搜索仍回到收藏清单。
+	@Test
+	void favoritesGlobalSearchIncludesAllConfigs(@TempDir Path tempDir) {
+		TweakifyModConfig previousConfig = TweakifyMod.config();
+		TweakifyModConfig config = new TweakifyModConfig();
+		config.general.favoriteGlobalSearch = true;
+		config.general.favoriteIncludeChildren = false;
+		TweakifyModTestSupport.installConfig(config);
+		FavoritesStorage.resetForTest(tempDir.resolve(FavoritesStorage.FILE_NAME));
+		try {
+			assertTrue(FavoritesStorage.toggleConfigFavorite("cameraMotion"));
+			List<String> searched = TweakifyModConfigScreen.searchConfigs(
+				TweakifyModConfigScreen.ConfigTab.FAVORITES).stream().map(IConfigBase::getName).toList();
+			assertTrue(searched.contains("cameraMotion"), "收藏项必须在搜索结果中");
+			assertTrue(searched.contains("betterBold"),
+				"全局搜索必须覆盖其它标签的配置项");
+			assertTrue(searched.contains("language"), "全局搜索必须覆盖通用标签");
+
+			List<String> unfiltered = TweakifyModConfigScreen.visibleConfigs(
+				TweakifyModConfigScreen.ConfigTab.FAVORITES).stream().map(IConfigBase::getName).toList();
+			assertEquals(List.of("cameraMotion"), unfiltered,
+				"未输入关键词时收藏标签仍只显示收藏清单");
+		} finally {
+			AsyncFileWriter.drain(15_000L);
+			FavoritesStorage.clearForTest();
+			TweakifyModTestSupport.installConfig(previousConfig);
+			TweakifyModConfigScreen.visibleConfigs(TweakifyModConfigScreen.ConfigTab.ALL);
+		}
+	}
+
 	@Test
 	void newFeaturesAreClassifiedInRequestedTabs() {
 		assertTab("betterBoneMeal", TweakifyModConfigScreen.ConfigTab.FUNCTIONS);
 		assertTab("boneMealSugarCane", TweakifyModConfigScreen.ConfigTab.FUNCTIONS);
 		assertTab("boneMealFlowers", TweakifyModConfigScreen.ConfigTab.FUNCTIONS);
+		for (String name : new String[] {
+			"boneMealCactus", "boneMealVines", "boneMealNetherWart", "boneMealLilyPads",
+			"boneMealDeadBushes", "boneMealCorals", "boneMealChorus", "boneMealMycelium",
+			"boneMealDirt", "boneMealPodzol", "boneMealSporeBlossoms"
+		}) {
+			assertTab(name, TweakifyModConfigScreen.ConfigTab.FUNCTIONS);
+		}
+		// 关闭宠物伤害与隐藏进度/配方弹窗归入修改标签。
+		assertTab("disablePetDamage", TweakifyModConfigScreen.ConfigTab.MODIFIED);
+		assertTab("petDamageOwnerOnly", TweakifyModConfigScreen.ConfigTab.MODIFIED);
+		assertTab("hideAdvancementToasts", TweakifyModConfigScreen.ConfigTab.MODIFIED);
+		assertTab("hideRecipeToasts", TweakifyModConfigScreen.ConfigTab.MODIFIED);
 		assertTab("forceCrawl", TweakifyModConfigScreen.ConfigTab.FUNCTIONS);
 		assertTab("forceCrawlKey", TweakifyModConfigScreen.ConfigTab.FUNCTIONS);
 		assertTab("climbablePassNoSlowdown", TweakifyModConfigScreen.ConfigTab.MODIFIED);
@@ -444,9 +518,13 @@ class TweakifyModConfigScreenTest {
 		assertTab("hideItemFrames", TweakifyModConfigScreen.ConfigTab.MODIFIED);
 		// 附魔台附魔信息归入功能标签；收藏包含子项归入通用标签。
 		assertTab("enchantingTableInfo", TweakifyModConfigScreen.ConfigTab.FUNCTIONS);
-		// 收藏系统为通用标签父项，星标样式与包含子项为子设置。
+		// 收藏系统为通用标签父项，星标样式、显隐、位置、置顶与包含子项为子设置。
 		assertTab("favoriteSystem", TweakifyModConfigScreen.ConfigTab.GENERAL);
 		assertTab("favoriteStarStyle", TweakifyModConfigScreen.ConfigTab.GENERAL);
+		assertTab("favoriteShowStars", TweakifyModConfigScreen.ConfigTab.GENERAL);
+		assertTab("favoriteStarPosition", TweakifyModConfigScreen.ConfigTab.GENERAL);
+		assertTab("favoritePin", TweakifyModConfigScreen.ConfigTab.GENERAL);
+		assertTab("favoriteGlobalSearch", TweakifyModConfigScreen.ConfigTab.GENERAL);
 		assertTab("favoriteIncludeChildren", TweakifyModConfigScreen.ConfigTab.GENERAL);
 		// 世界内可视化迁移到显示标签。
 		for (String name : new String[] {

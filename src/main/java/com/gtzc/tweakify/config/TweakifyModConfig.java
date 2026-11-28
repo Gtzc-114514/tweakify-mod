@@ -801,6 +801,13 @@ public class TweakifyModConfig {
 	public static final List<String> SUPPORTED_FAVORITE_STAR_STYLES = List.of(
 		FAVORITE_STAR_STYLE_STAR, FAVORITE_STAR_STYLE_NETHER_STAR);
 
+	// 收藏星位置：配置行右侧（贴在重置/打开按钮右边）或行首左侧。
+	public static final String FAVORITE_STAR_POSITION_RIGHT = "right";
+	public static final String FAVORITE_STAR_POSITION_LEFT = "left";
+	public static final String DEFAULT_FAVORITE_STAR_POSITION = FAVORITE_STAR_POSITION_RIGHT;
+	public static final List<String> SUPPORTED_FAVORITE_STAR_POSITIONS = List.of(
+		FAVORITE_STAR_POSITION_RIGHT, FAVORITE_STAR_POSITION_LEFT);
+
 	// 铁傀儡自动上车的最大玩家距离（0 ~ 64 格，0 = 不限制）。
 	public static final int MIN_IRON_GOLEM_PICKUP_DISTANCE = 0;
 	public static final int MAX_IRON_GOLEM_PICKUP_DISTANCE = 64;

@@ -18,7 +18,7 @@ public final class GeneralConfig extends ConfigSection {
 	// 已登记字段级校验器的字段名：language 需要回退到支持的语言，标签回退需要合法代码，平滑时长需要夹紧范围。
 	private static final List<String> SANITIZED_FIELDS =
 		List.of("language", "rememberSelectedTabFallback", "smoothScrollDuration",
-			"favoriteStarStyle", "searchHighlightColor", "logCleanupKeepCount",
+			"favoriteStarStyle", "favoriteStarPosition", "searchHighlightColor", "logCleanupKeepCount",
 			"fastScrollMultiplier");
 
 	// 模组界面语言代码（zh_cn / en_us / ru_ru / fr_fr）；跟随系统语言时忽略。
@@ -76,6 +76,19 @@ public final class GeneralConfig extends ConfigSection {
 	// 收藏星样式：控件界面与存档列表右侧/左侧星标的皮肤（star / nether_star）。
 	public volatile String favoriteStarStyle = TweakifyModConfig.DEFAULT_FAVORITE_STAR_STYLE;
 
+	// 显示配置行收藏星标：关闭后只隐藏配置行上的星标，存档列表星标常显，收藏数据保留。
+	public volatile boolean favoriteShowStars = true;
+
+	// 收藏星位置：right 贴在配置行控件右侧 / left 放在行首（标签整体右移）。
+	public volatile String favoriteStarPosition = TweakifyModConfig.DEFAULT_FAVORITE_STAR_POSITION;
+
+	// 收藏置顶：收藏的配置分组在当前标签内置顶，父子项按组移动。
+	public volatile boolean favoritePin = true;
+
+	// 收藏页搜索全部配置：收藏标签输入关键词时搜索所有配置项（已收藏项优先），
+	// 清空搜索后恢复收藏快照。
+	public volatile boolean favoriteGlobalSearch = true;
+
 	// 收藏包含子项：收藏父项时，它的全部子项也出现在收藏标签中。
 	public volatile boolean favoriteIncludeChildren = true;
 
@@ -111,6 +124,7 @@ public final class GeneralConfig extends ConfigSection {
 		changed |= sanitizeTabFallback();
 		changed |= sanitizeSmoothScrollDuration();
 		changed |= sanitizeFavoriteStarStyle();
+		changed |= sanitizeFavoriteStarPosition();
 		changed |= sanitizeSearchHighlightColor();
 		changed |= sanitizeLogCleanupKeepCount();
 		changed |= sanitizeFastScrollMultiplier();
@@ -151,6 +165,17 @@ public final class GeneralConfig extends ConfigSection {
 		}
 		LOGGER.warn("Ignoring unsupported favorite star style: {}", favoriteStarStyle);
 		favoriteStarStyle = TweakifyModConfig.DEFAULT_FAVORITE_STAR_STYLE;
+		return true;
+	}
+
+	// 收藏星位置只接受两种登记值，未知代码回退到右侧。
+	private boolean sanitizeFavoriteStarPosition() {
+		if (TweakifyModConfig.isSupportedValue(
+			TweakifyModConfig.SUPPORTED_FAVORITE_STAR_POSITIONS, favoriteStarPosition)) {
+			return false;
+		}
+		LOGGER.warn("Ignoring unsupported favorite star position: {}", favoriteStarPosition);
+		favoriteStarPosition = TweakifyModConfig.DEFAULT_FAVORITE_STAR_POSITION;
 		return true;
 	}
 

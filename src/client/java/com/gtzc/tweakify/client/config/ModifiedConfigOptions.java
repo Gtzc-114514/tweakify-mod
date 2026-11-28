@@ -610,4 +610,20 @@ public final class ModifiedConfigOptions {
 	// 禁用复述功能热键：Ctrl+B 不再切换复述状态。
 	public static final ConfigBoolean DISABLE_NARRATOR_HOTKEY = new ConfigBoolean(
 		"disableNarratorHotkey", false).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 关闭宠物伤害：自己驯服的宠物与己方坐骑不再受伤。
+	public static final ConfigBoolean DISABLE_PET_DAMAGE = new ConfigBoolean(
+		"disablePetDamage", false).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 子开关：只免疫主人造成的伤害（关闭后这些生物免疫所有伤害来源）。
+	public static final ConfigBoolean PET_DAMAGE_OWNER_ONLY = new ConfigBoolean(
+		"petDamageOwnerOnly", true).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 隐藏进度弹窗：不再弹出进度达成提示。
+	public static final ConfigBoolean HIDE_ADVANCEMENT_TOASTS = new ConfigBoolean(
+		"hideAdvancementToasts", false).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 隐藏配方弹窗：不再弹出新配方解锁提示。
+	public static final ConfigBoolean HIDE_RECIPE_TOASTS = new ConfigBoolean(
+		"hideRecipeToasts", false).apply(ConfigOptionKeys.GENERAL_KEY);
 }

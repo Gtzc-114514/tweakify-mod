@@ -2,6 +2,8 @@ package com.gtzc.tweakify.client.mixin;
 
 import com.gtzc.tweakify.TweakifyMod;
 import com.gtzc.tweakify.util.HookProbe;
+import net.minecraft.client.gui.components.toasts.AdvancementToast;
+import net.minecraft.client.gui.components.toasts.RecipeToast;
 import net.minecraft.client.gui.components.toasts.Toast;
 import net.minecraft.client.gui.components.toasts.ToastManager;
 import net.minecraft.client.gui.components.toasts.TutorialToast;
@@ -11,9 +13,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 禁用教学提示弹窗：不再弹出“移动”“打开背包”“合成”等原版教程提示。
+ * 隐藏左上角提示弹窗：教学提示、进度达成与配方解锁三类可分别关闭。
  *
- * <p>只拦截 {@link TutorialToast}，合成完成、进度达成等普通成就弹窗保持原版。
+ * <p>只拦截对应的 Toast 类型；系统提示与其它模组的弹窗保持原版。
+ * 三个开关默认关闭，探针放在配置判断之前，用于确认钩子仍然生效。
  */
 @Mixin(ToastManager.class)
 public class ToastManagerTutorialToastMixin {
@@ -21,6 +24,22 @@ public class ToastManagerTutorialToastMixin {
 	private void tweakify$skipTutorialToast(Toast toast, CallbackInfo ci) {
 		HookProbe.markOnce("disableTutorialToast");
 		if (TweakifyMod.config().modified.disableTutorialToast && toast instanceof TutorialToast) {
+			ci.cancel();
+		}
+	}
+
+	@Inject(method = "addToast", at = @At("HEAD"), cancellable = true, require = 0)
+	private void tweakify$skipAdvancementToast(Toast toast, CallbackInfo ci) {
+		HookProbe.markOnce("hideAdvancementToasts");
+		if (TweakifyMod.config().modified.hideAdvancementToasts && toast instanceof AdvancementToast) {
+			ci.cancel();
+		}
+	}
+
+	@Inject(method = "addToast", at = @At("HEAD"), cancellable = true, require = 0)
+	private void tweakify$skipRecipeToast(Toast toast, CallbackInfo ci) {
+		HookProbe.markOnce("hideRecipeToasts");
+		if (TweakifyMod.config().modified.hideRecipeToasts && toast instanceof RecipeToast) {
 			ci.cancel();
 		}
 	}

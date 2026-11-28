@@ -150,10 +150,11 @@ public class TweakifyModConfigOptionWidget extends WidgetConfigOption {
 	}
 
 	// 缩进 + 展开按钮占位：所有行统一左移，保证子项名称与分组名称对齐。
+	// 收藏星放在行首时，标签与展开按钮再右移一个星标的宽度，避免星标压住名称。
 	private int computeLabelShift() {
 		TweakifyModConfigScreen.NodeInfo info = TweakifyModConfigScreen.getNodeInfo(this.config);
 		int depth = info == null ? 0 : info.depth();
-		return depth * INDENT_WIDTH + LABEL_OFFSET;
+		return depth * INDENT_WIDTH + LABEL_OFFSET + FavoriteStarRenderer.leftStarShift();
 	}
 
 	// 父类把名称标签加在 this.x，这里按缩进向右平移。
@@ -174,7 +175,8 @@ public class TweakifyModConfigOptionWidget extends WidgetConfigOption {
 		if (info == null || !info.hasChildren()) {
 			return;
 		}
-		this.addWidget(new ExpandToggleWidget(this.x + info.depth() * INDENT_WIDTH,
+		this.addWidget(new ExpandToggleWidget(
+			this.x + FavoriteStarRenderer.leftStarShift() + info.depth() * INDENT_WIDTH,
 			this.y + CONTROL_SHIFT, info.expanded(),
 			() -> {
 				if (this.host instanceof TweakifyModConfigScreen screen) {
@@ -250,25 +252,36 @@ public class TweakifyModConfigOptionWidget extends WidgetConfigOption {
 	}
 
 	// 收藏星贴在控件行最右侧按钮（重置/打开）右边，而不是行尾；
-	// 点击切换收藏，收藏后可在“收藏”标签快速访问该行。
+	// 子设置「收藏星位置」改为左侧时贴在行首；子设置「显示收藏星标」关闭后不再绘制。
+	// 收藏标签内始终保留星标：隐藏侧边星标后仍需在这里取消收藏。
 	private void addFavoriteStar() {
 		if (this.config == null) {
 			return;
 		}
-		int controlsRight = this.x + this.labelWidth + 10 + this.elementWidth;
-		for (WidgetBase widget : this.subWidgets) {
-			if (widget instanceof ButtonBase) {
-				controlsRight = Math.max(controlsRight, widget.getX() + widget.getWidth());
-			}
-		}
-		int starX = FavoriteStarRenderer.starXIfFits(controlsRight, this.x, this.getWidth());
-		if (starX < 0) {
-			// 极端窄行（4x/自动缩放 + 长名称）放不下星标：直接不显示，
-			// 避免星标压到重置按钮上造成视觉重叠与点击被抢。
+		TweakifyModConfigScreen screen = this.host instanceof TweakifyModConfigScreen target ? target : null;
+		boolean favoritesTab = screen != null
+			&& screen.currentTab() == TweakifyModConfigScreen.ConfigTab.FAVORITES;
+		if (FavoriteStarRenderer.starsHidden() && !favoritesTab) {
 			return;
 		}
+		int starX;
+		if (FavoriteStarRenderer.isStarOnLeft()) {
+			starX = FavoriteStarRenderer.rowLeftStarX(this.x);
+		} else {
+			int controlsRight = this.x + this.labelWidth + 10 + this.elementWidth;
+			for (WidgetBase widget : this.subWidgets) {
+				if (widget instanceof ButtonBase) {
+					controlsRight = Math.max(controlsRight, widget.getX() + widget.getWidth());
+				}
+			}
+			starX = FavoriteStarRenderer.starXIfFits(controlsRight, this.x, this.getWidth());
+			if (starX < 0) {
+				// 极端窄行（4x/自动缩放 + 长名称）放不下星标：直接不显示，
+				// 避免星标压到重置按钮上造成视觉重叠与点击被抢。
+				return;
+			}
+		}
 		int starY = FavoriteStarRenderer.rowStarY(this.y, ENTRY_HEIGHT);
-		TweakifyModConfigScreen screen = this.host instanceof TweakifyModConfigScreen target ? target : null;
 		this.addWidget(new FavoriteStarWidget(starX, starY, this.config.getName(), screen));
 	}
 

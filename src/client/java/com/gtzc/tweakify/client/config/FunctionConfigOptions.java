@@ -440,6 +440,40 @@ public final class FunctionConfigOptions {
 		TweakifyModConfig.MIN_BONE_MEAL_FLOWER_RADIUS,
 		TweakifyModConfig.MAX_BONE_MEAL_FLOWER_RADIUS).apply(ConfigOptionKeys.GENERAL_KEY);
 
+	// 骨粉催熟其余植物与地面（对齐 Universal Bone Meal 的行为）：子项逐个控制。
+	public static final ConfigBoolean BONE_MEAL_CACTUS = new ConfigBoolean(
+		"boneMealCactus", true).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	public static final ConfigBoolean BONE_MEAL_VINES = new ConfigBoolean(
+		"boneMealVines", true).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	public static final ConfigBoolean BONE_MEAL_NETHER_WART = new ConfigBoolean(
+		"boneMealNetherWart", true).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	public static final ConfigBoolean BONE_MEAL_LILY_PADS = new ConfigBoolean(
+		"boneMealLilyPads", true).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	public static final ConfigBoolean BONE_MEAL_DEAD_BUSHES = new ConfigBoolean(
+		"boneMealDeadBushes", true).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	public static final ConfigBoolean BONE_MEAL_CORALS = new ConfigBoolean(
+		"boneMealCorals", true).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	public static final ConfigBoolean BONE_MEAL_CHORUS = new ConfigBoolean(
+		"boneMealChorus", true).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	public static final ConfigBoolean BONE_MEAL_MYCELIUM = new ConfigBoolean(
+		"boneMealMycelium", true).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	public static final ConfigBoolean BONE_MEAL_DIRT = new ConfigBoolean(
+		"boneMealDirt", true).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	public static final ConfigBoolean BONE_MEAL_PODZOL = new ConfigBoolean(
+		"boneMealPodzol", true).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	public static final ConfigBoolean BONE_MEAL_SPORE_BLOSSOMS = new ConfigBoolean(
+		"boneMealSporeBlossoms", true).apply(ConfigOptionKeys.GENERAL_KEY);
+
 	// 放置覆盖范围。
 	public static final ConfigOptionList BETTER_BLOCK_PLACEMENT_MODE = new ConfigOptionList(
 		"betterBlockPlacementMode", BlockPlacementMode.FLOWERS).apply(ConfigOptionKeys.GENERAL_KEY);

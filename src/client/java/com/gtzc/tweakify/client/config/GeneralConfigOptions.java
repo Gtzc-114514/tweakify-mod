@@ -42,6 +42,22 @@ public final class GeneralConfigOptions {
 	public static final ConfigOptionList FAVORITE_STAR_STYLE = new ConfigOptionList(
 		"favoriteStarStyle", FavoriteStarStyle.STAR).apply(ConfigOptionKeys.GENERAL_KEY);
 
+	// 显示配置行收藏星标：关闭后只隐藏配置行上的星标，存档列表星标常显。
+	public static final ConfigBoolean FAVORITE_SHOW_STARS = new ConfigBoolean(
+		"favoriteShowStars", true).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 收藏星位置：配置行右侧 / 行首左侧。
+	public static final ConfigOptionList FAVORITE_STAR_POSITION = new ConfigOptionList(
+		"favoriteStarPosition", FavoriteStarPosition.RIGHT).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 收藏置顶：收藏的配置分组在当前标签内置顶。
+	public static final ConfigBoolean FAVORITE_PIN = new ConfigBoolean(
+		"favoritePin", true).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 收藏页搜索全部配置：收藏标签输入关键词时搜索所有配置项，已收藏项优先。
+	public static final ConfigBoolean FAVORITE_GLOBAL_SEARCH = new ConfigBoolean(
+		"favoriteGlobalSearch", true).apply(ConfigOptionKeys.GENERAL_KEY);
+
 	// 收藏包含子项：收藏父项时，它的全部子项也显示在收藏标签中。
 	public static final ConfigBoolean FAVORITE_INCLUDE_CHILDREN = new ConfigBoolean(
 		"favoriteIncludeChildren", true).apply(ConfigOptionKeys.GENERAL_KEY);

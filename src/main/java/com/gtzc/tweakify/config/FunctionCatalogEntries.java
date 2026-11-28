@@ -218,6 +218,18 @@ final class FunctionCatalogEntries {
 		entries.add(child("betterBoneMeal", "boneMealFlowers"));
 		entries.add(child("betterBoneMeal", "boneMealFlowerCount"));
 		entries.add(child("betterBoneMeal", "boneMealFlowerRadius"));
+		// 骨粉催熟其余植物与地面（对齐 Universal Bone Meal）。
+		entries.add(child("betterBoneMeal", "boneMealCactus"));
+		entries.add(child("betterBoneMeal", "boneMealVines"));
+		entries.add(child("betterBoneMeal", "boneMealNetherWart"));
+		entries.add(child("betterBoneMeal", "boneMealLilyPads"));
+		entries.add(child("betterBoneMeal", "boneMealDeadBushes"));
+		entries.add(child("betterBoneMeal", "boneMealCorals"));
+		entries.add(child("betterBoneMeal", "boneMealChorus"));
+		entries.add(child("betterBoneMeal", "boneMealMycelium"));
+		entries.add(child("betterBoneMeal", "boneMealDirt"));
+		entries.add(child("betterBoneMeal", "boneMealPodzol"));
+		entries.add(child("betterBoneMeal", "boneMealSporeBlossoms"));
 		// 附魔台附魔信息：悬停附魔选项显示实际附魔。
 		entries.add(function("enchantingTableInfo", true));
 		entries.add(child("enchantingTableInfo", "enchantingTableInfoShowCost"));

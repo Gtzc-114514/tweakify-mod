@@ -113,13 +113,24 @@ public final class FavoritesStorage {
 		return Collections.unmodifiableSet(new LinkedHashSet<>(CONFIG_FAVORITES));
 	}
 
+	// 不触发磁盘加载的快照：配置列表的收藏置顶在启动早期调用，
+	// 测试环境里 FabricLoader 没有游戏目录，不能在渲染/构建列表时抛 NPE。
+	// 正式客户端启动时会主动调用 {@link #ensureLoaded()}，因此游戏内首次打开配置界面即可置顶。
+	public static synchronized Set<String> loadedConfigFavoriteSnapshot() {
+		if (!loaded) {
+			return Set.of();
+		}
+		return Collections.unmodifiableSet(new LinkedHashSet<>(CONFIG_FAVORITES));
+	}
+
 	private static Path path() {
 		return filePathOverride != null
 			? filePathOverride
 			: FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME);
 	}
 
-	private static void ensureLoaded() {
+	// 主动加载一次收藏文件：客户端初始化时调用，确保首次打开配置界面就能按收藏置顶。
+	public static synchronized void ensureLoaded() {
 		if (loaded) {
 			return;
 		}

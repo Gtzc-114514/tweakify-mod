@@ -167,7 +167,11 @@ public class TweakifyModConfigScreen extends GuiConfigsBase {
 	}
 
 	// 当前标签的条目：常规界面按折叠状态展开，搜索用完整树；档案编辑器作为界面操作项单独追加。
+	// 收藏标签开启「收藏页搜索全部配置」时，搜索范围扩到全部配置（已收藏项优先）。
 	static List<IConfigBase> searchConfigs(ConfigTab tab) {
+		if (tab == ConfigTab.FAVORITES && favoriteGlobalSearchEnabled()) {
+			return configsForTab(ConfigTab.ALL, false);
+		}
 		return configsForTab(tab, false);
 	}
 
@@ -442,10 +446,63 @@ public class TweakifyModConfigScreen extends GuiConfigsBase {
 			}
 			return result;
 		}
+		List<ConfigGroupNode> visibleRoots = new ArrayList<>();
 		for (ConfigGroupNode root : ROOTS) {
+			if (shouldShow(root, tab)) {
+				visibleRoots.add(root);
+			}
+		}
+		if (favoritePinEnabled()) {
+			visibleRoots = pinnedFirst(visibleRoots, FavoritesStorage.loadedConfigFavoriteSnapshot());
+		}
+		for (ConfigGroupNode root : visibleRoots) {
 			appendVisible(root, 0, result, tab, respectExpansion);
 		}
 		return result;
+	}
+
+	// 收藏置顶只在本模组收藏系统开启且子设置未关闭时生效；配置未加载时按默认开启处理。
+	private static boolean favoritePinEnabled() {
+		return FavoriteStarRenderer.isEnabled() && TweakifyMod.config().general.favoritePin;
+	}
+
+	// 收藏页搜索全部配置：收藏标签输入关键词时搜索所有配置项，清空搜索后回到收藏快照。
+	static boolean favoriteGlobalSearchEnabled() {
+		return FavoriteStarRenderer.isEnabled() && TweakifyMod.config().general.favoriteGlobalSearch;
+	}
+
+	// 收藏置顶：把含收藏项的配置分组整体移到当前标签最前面；
+	// 分组内部顺序不变，父子项仍按树结构连续展示。
+	static List<ConfigGroupNode> pinnedFirst(List<ConfigGroupNode> roots, Set<String> favorites) {
+		if (roots.size() < 2 || favorites.isEmpty()) {
+			return roots;
+		}
+		List<ConfigGroupNode> pinned = new ArrayList<>();
+		List<ConfigGroupNode> rest = new ArrayList<>();
+		for (ConfigGroupNode root : roots) {
+			if (subtreeFavorited(root, favorites)) {
+				pinned.add(root);
+			} else {
+				rest.add(root);
+			}
+		}
+		if (!pinned.isEmpty()) {
+			pinned.addAll(rest);
+			return pinned;
+		}
+		return roots;
+	}
+
+	private static boolean subtreeFavorited(ConfigGroupNode node, Set<String> favorites) {
+		if (favorites.contains(node.config().getName())) {
+			return true;
+		}
+		for (ConfigGroupNode child : node.children()) {
+			if (subtreeFavorited(child, favorites)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	// 收藏项按配置树顺序展开为扁平清单：先父项后子项，缩进沿用真实深度。

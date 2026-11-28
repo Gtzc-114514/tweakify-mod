@@ -488,6 +488,17 @@ public final class ModifiedConfig extends ConfigSection {
 	// 禁用复述功能热键：Ctrl+B 不再切换复述（Narrator）状态，设置中的复述选项不受影响。
 	public volatile boolean disableNarratorHotkey = false;
 
+	// 关闭宠物伤害：自己驯服的宠物与己方坐骑不再受伤；默认只免疫主人的伤害，
+	// 关闭子项后这些生物对所有伤害来源免疫。
+	public volatile boolean disablePetDamage = false;
+	public volatile boolean petDamageOwnerOnly = true;
+
+	// 隐藏进度弹窗：不再弹出“进度达成”的左上角提示，进度数据与界面保持原版。
+	public volatile boolean hideAdvancementToasts = false;
+
+	// 隐藏配方弹窗：不再弹出“已解锁新配方”的提示，配方书数据保持原版。
+	public volatile boolean hideRecipeToasts = false;
+
 	@Override
 	boolean sanitize() {
 		return runSanitizers(this.sanitizers);

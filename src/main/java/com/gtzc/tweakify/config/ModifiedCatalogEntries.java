@@ -238,5 +238,11 @@ final class ModifiedCatalogEntries {
 		entries.add(modified("disableTutorialToast", true));
 		entries.add(modified("disableMultiplayerWarning", true));
 		entries.add(modified("disableNarratorHotkey", true));
+		// 关闭宠物伤害（修改标签）：自己驯服的宠物不再受伤，子项控制是否只免疫主人伤害。
+		entries.add(modified("disablePetDamage", true));
+		entries.add(child("disablePetDamage", "petDamageOwnerOnly"));
+		// 隐藏进度/配方弹窗（修改标签）：只隐藏左上角提示，进度与配方数据保持原版。
+		entries.add(modified("hideAdvancementToasts", true));
+		entries.add(modified("hideRecipeToasts", true));
 	}
 }

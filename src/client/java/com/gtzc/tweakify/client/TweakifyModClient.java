@@ -82,6 +82,9 @@ public class TweakifyModClient implements ClientModInitializer, IInitializationH
 		ResourcePackCompatibilitySelfCheck.verify();
 		// 日志清理：配置加载完成且允许启动清理时，把 logs 目录的旧归档清到保留数量。
 		LogCleanupState.runOnStartup();
+		// 提前加载收藏文件：配置界面的“收藏置顶”在构建列表时只读内存，
+		// 不主动触发磁盘加载（测试环境没有游戏目录）。
+		FavoritesStorage.ensureLoaded();
 		InitializationHandler.getInstance().registerInitializationHandler(this);
 		// 各状态机合并到同一个 tick 监听：执行顺序固定，也省掉多监听器的分发开销。
 		ClientTickEvents.START_CLIENT_TICK.register(TweakifyModClient::onStartTick);

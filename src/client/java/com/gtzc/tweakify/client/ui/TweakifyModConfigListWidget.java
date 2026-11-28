@@ -1,7 +1,9 @@
 package com.gtzc.tweakify.client.ui;
 
 import com.gtzc.tweakify.TweakifyMod;
+import com.gtzc.tweakify.client.render.FavoriteStarRenderer;
 import com.gtzc.tweakify.config.ConfigCatalog;
+import com.gtzc.tweakify.config.FavoritesStorage;
 import com.gtzc.tweakify.config.TweakifyModConfig;
 import fi.dy.masa.malilib.config.IConfigBase;
 import fi.dy.masa.malilib.gui.GuiConfigsBase;
@@ -14,6 +16,7 @@ import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.util.Util;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -68,10 +71,47 @@ public class TweakifyModConfigListWidget extends WidgetListConfigOptions {
 	// 条目控件在构造时缓存了高亮开关：开关变化后需要重建才能立即生效。
 	private boolean appliedHighlightEnabled;
 
+	// 收藏相关的显示状态同样在构造条目时缓存：在界面上改子设置后需要立即重建，
+	// 否则星标显隐、左右位置与置顶顺序要等到切标签才生效。
+	private boolean appliedFavoriteShowStars;
+	private boolean appliedFavoriteStarLeft;
+	private boolean appliedFavoritePin;
+	private boolean appliedFavoriteGlobalSearch;
+
 	public TweakifyModConfigListWidget(int x, int y, int width, int height, int configWidth,
 									  float scale, boolean useKeybindSearch, GuiConfigsBase parent) {
 		super(x, y, width, height, configWidth, scale, useKeybindSearch, parent);
 		this.appliedHighlightEnabled = searchHighlightEnabled();
+		applyFavoriteSnapshot();
+	}
+
+	// 记录当前收藏子设置的取值，供每帧比对是否需要在界面上立即生效。
+	private void applyFavoriteSnapshot() {
+		TweakifyModConfig config = TweakifyMod.config();
+		this.appliedFavoriteShowStars = FavoriteStarRenderer.showStars();
+		this.appliedFavoriteStarLeft = FavoriteStarRenderer.isStarOnLeft();
+		this.appliedFavoritePin = config.general.favoritePin;
+		this.appliedFavoriteGlobalSearch = config.general.favoriteGlobalSearch;
+	}
+
+	// 收藏子设置变化时立即刷新：显示/位置只需重建控件，置顶/全局搜索需要重取列表。
+	private void refreshFavoriteState() {
+		TweakifyModConfig config = TweakifyMod.config();
+		boolean showStars = FavoriteStarRenderer.showStars();
+		boolean starLeft = FavoriteStarRenderer.isStarOnLeft();
+		boolean entriesChanged = config.general.favoritePin != this.appliedFavoritePin
+			|| config.general.favoriteGlobalSearch != this.appliedFavoriteGlobalSearch;
+		boolean widgetsChanged = showStars != this.appliedFavoriteShowStars
+			|| starLeft != this.appliedFavoriteStarLeft;
+		if (!entriesChanged && !widgetsChanged) {
+			return;
+		}
+		applyFavoriteSnapshot();
+		if (entriesChanged) {
+			this.refreshEntries();
+		} else {
+			this.reCreateListEntryWidgets();
+		}
 	}
 
 	// 平滑滚动开关：配置尚未加载时按默认（开启）处理；支持按界面关闭。
@@ -357,6 +397,7 @@ public class TweakifyModConfigListWidget extends WidgetListConfigOptions {
 	// 以及悬停判定与裁剪区取交集。升级 MaLiLib 时需对照上游重新核对本方法。
 	@Override
 	public void drawContents(GuiContext gui, int mouseX, int mouseY, float partialTicks) {
+		this.refreshFavoriteState();
 		this.refreshHighlightState();
 		this.updateSmoothScroll();
 
@@ -449,9 +490,30 @@ public class TweakifyModConfigListWidget extends WidgetListConfigOptions {
 	protected void addFilteredContents(Collection<GuiConfigsBase.ConfigOptionWrapper> entries) {
 		super.addFilteredContents(entries);
 		TweakifyModConfigScreen screen = this.parent instanceof TweakifyModConfigScreen target ? target : null;
-		if (screen == null || !shouldApplyTreeExpansion(screen.currentTab(), treeSearchActive())) {
+		if (screen == null) {
 			return;
 		}
+		if (shouldApplyTreeExpansion(screen.currentTab(), treeSearchActive())) {
+			applyTreeExpansion(entries);
+		}
+		if (screen.currentTab() == TweakifyModConfigScreen.ConfigTab.FAVORITES
+			&& TweakifyModConfigScreen.favoriteGlobalSearchEnabled()) {
+			// 全局搜索：结果按“已收藏优先”重排，并隐藏分组的折叠按钮——
+			// 列表源本身是全展开的完整树，再显示 [+]/[-] 会点了没反应。
+			Set<String> shown = new LinkedHashSet<>();
+			for (GuiConfigsBase.ConfigOptionWrapper wrapper : this.listContents) {
+				IConfigBase config = wrapper.getConfig();
+				if (config != null) {
+					shown.add(config.getName());
+				}
+			}
+			TweakifyModConfigScreen.markSearchVisible(shown);
+			reorderFavoritesFirst();
+		}
+	}
+
+	// 按配置目录补全父子关系；收藏标签不参与（只列实际命中的项）。
+	private void applyTreeExpansion(Collection<GuiConfigsBase.ConfigOptionWrapper> entries) {
 		Set<String> matched = new LinkedHashSet<>();
 		for (GuiConfigsBase.ConfigOptionWrapper wrapper : this.listContents) {
 			IConfigBase config = wrapper.getConfig();
@@ -471,6 +533,30 @@ public class TweakifyModConfigListWidget extends WidgetListConfigOptions {
 			}
 		}
 		TweakifyModConfigScreen.markSearchVisible(included);
+	}
+
+	// 收藏页全局搜索的排序：收藏项前置，其余项保持 MaLiLib 的过滤顺序。
+	private void reorderFavoritesFirst() {
+		Set<String> favorites = FavoritesStorage.loadedConfigFavoriteSnapshot();
+		if (favorites.isEmpty() || this.listContents.size() < 2) {
+			return;
+		}
+		List<GuiConfigsBase.ConfigOptionWrapper> pinned = new ArrayList<>();
+		List<GuiConfigsBase.ConfigOptionWrapper> rest = new ArrayList<>();
+		for (GuiConfigsBase.ConfigOptionWrapper wrapper : this.listContents) {
+			IConfigBase config = wrapper.getConfig();
+			if (config != null && favorites.contains(config.getName())) {
+				pinned.add(wrapper);
+			} else {
+				rest.add(wrapper);
+			}
+		}
+		if (pinned.isEmpty()) {
+			return;
+		}
+		this.listContents.clear();
+		this.listContents.addAll(pinned);
+		this.listContents.addAll(rest);
 	}
 
 	// 纯文本搜索才启用树感知：快捷键过滤优先，避免给快捷键命中项额外补父子项。
@@ -529,7 +615,8 @@ public class TweakifyModConfigListWidget extends WidgetListConfigOptions {
 			}
 			TweakifyModConfigScreen.NodeInfo info = TweakifyModConfigScreen.getNodeInfo(option);
 			int indent = (info == null ? 0 : info.depth()) * TweakifyModConfigOptionWidget.INDENT_WIDTH
-				+ TweakifyModConfigOptionWidget.LABEL_OFFSET;
+				+ TweakifyModConfigOptionWidget.LABEL_OFFSET
+				+ FavoriteStarRenderer.leftStarShift();
 			maxLength = Math.max(maxLength, this.getStringWidth(option.getConfigGuiDisplayName()) + indent);
 			maxLength = Math.max(maxLength, this.getStringWidth(option.getName()) + indent);
 		}

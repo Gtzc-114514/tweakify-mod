@@ -449,6 +449,19 @@ public final class FunctionConfig extends ConfigSection {
 	public volatile int boneMealFlowerCount = TweakifyModConfig.DEFAULT_BONE_MEAL_FLOWER_COUNT;
 	public volatile int boneMealFlowerRadius = TweakifyModConfig.DEFAULT_BONE_MEAL_FLOWER_RADIUS;
 
+	// 子开关：骨粉催熟其余原版不可催熟的植物与地面（对齐 Universal Bone Meal）。
+	public volatile boolean boneMealCactus = true;
+	public volatile boolean boneMealVines = true;
+	public volatile boolean boneMealNetherWart = true;
+	public volatile boolean boneMealLilyPads = true;
+	public volatile boolean boneMealDeadBushes = true;
+	public volatile boolean boneMealCorals = true;
+	public volatile boolean boneMealChorus = true;
+	public volatile boolean boneMealMycelium = true;
+	public volatile boolean boneMealDirt = true;
+	public volatile boolean boneMealPodzol = true;
+	public volatile boolean boneMealSporeBlossoms = true;
+
 	// 剑穿草打生物：主手持剑时跳过花草，直接选中后方的生物。
 	public volatile boolean swordCutThroughPlants = false;
 

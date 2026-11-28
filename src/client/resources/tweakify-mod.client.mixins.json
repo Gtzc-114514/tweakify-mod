@@ -205,7 +205,9 @@
 		"ToastManagerTutorialToastMixin",
 		"TitleScreenMultiplayerWarningMixin",
 		"KeyboardHandlerNarratorHotkeyMixin",
-		"PlayerDismountEntityMixin"
+		"PlayerDismountEntityMixin",
+		"LivingEntityPetDamageMixin",
+		"BlockBehaviourRandomTickAccess"
 	],
 	"mixinextras": {
 		"minVersion": "0.5.5"
