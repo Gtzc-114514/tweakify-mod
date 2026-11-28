@@ -719,6 +719,56 @@ class TweakifyModConfigTest {
 
 			assertTrue(config.functions.armorStandPosePresets.isEmpty());
 		}
+
+		// 显式 null 列表交给 sanitizeAllItems 回写为空列表：迁移不能抛 NPE 导致整份配置回退默认。
+		@Test
+		void loadKeepsOtherSettingsWhenPosePresetListIsNull() throws IOException {
+			Path path = configPath();
+			Files.writeString(path, """
+				{
+				  "configVersion": 5,
+				  "blockOffhandFallback": false,
+				  "armorStandPosePresets": null
+				}
+				""");
+
+			TweakifyModConfig config = TweakifyModConfig.load(path);
+
+			assertFalse(config.functions.blockOffhandFallback, "其它设置不能被重置");
+			assertTrue(config.functions.armorStandPosePresets.isEmpty(), "null 应被清洗为空列表");
+		}
+
+		// 旧代码大小写、命名空间与重复项：统一规范化后映射并去重。
+		@Test
+		void loadMigratesMixedCaseLegacyPresetCodes() throws IOException {
+			Path path = configPath();
+			Files.writeString(path, """
+				{
+				  "configVersion": 5,
+				  "armorStandPosePresets": ["MINECRAFT:Waving", "salute", "Salute", "Sitting"]
+				}
+				""");
+
+			TweakifyModConfig config = TweakifyModConfig.load(path);
+
+			assertEquals(List.of("salute"), config.functions.armorStandPosePresets);
+		}
+
+		// 已是 v6 的配置不再迁移：手工写入的旧代码原样保留（运行时会被忽略，文档已说明）。
+		@Test
+		void loadDoesNotRewriteLegacyCodesInCurrentVersion() throws IOException {
+			Path path = configPath();
+			Files.writeString(path, """
+				{
+				  "configVersion": 6,
+				  "armorStandPosePresets": ["waving"]
+				}
+				""");
+
+			TweakifyModConfig config = TweakifyModConfig.load(path);
+
+			assertEquals(List.of("waving"), config.functions.armorStandPosePresets);
+		}
 	}
 
 	@Nested

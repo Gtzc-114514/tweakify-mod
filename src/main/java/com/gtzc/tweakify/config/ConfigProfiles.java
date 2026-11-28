@@ -171,9 +171,8 @@ public final class ConfigProfiles {
 				fieldNames.add(TweakifyModConfig.BETTER_ARMOR_STANDS_FIELD);
 			}
 			// 旧档案里的姿态预设代码同样要对齐基岩版官方姿势。
-			if (ConfigMigration.migrateArmorStandPosePresets(config, json, loadedVersion)) {
-				fieldNames.add(TweakifyModConfig.ARMOR_STAND_POSE_PRESETS_FIELD);
-			}
+			// 迁移只改写已有键（root.has 才执行），键本来就在 fieldNames 里，无需补键。
+			ConfigMigration.migrateArmorStandPosePresets(config, json, loadedVersion);
 			return new ReadResult(new Loaded(config, Set.copyOf(fieldNames)), Result.OK);
 		} catch (RuntimeException e) {
 			// 单份档案损坏只影响这一份，不能连带其它档案一起失效。

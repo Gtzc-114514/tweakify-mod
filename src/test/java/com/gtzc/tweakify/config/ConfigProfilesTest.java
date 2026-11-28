@@ -94,8 +94,11 @@ class ConfigProfilesTest {
 
 		assertTrue(read.ok());
 		assertEquals(List.of("salute"), read.profile().config().functions.armorStandPosePresets);
-		assertTrue(read.profile().fieldNames().contains("armorStandPosePresets"),
-			"迁移后的预设列表必须在字段名里，applyFrom 才会复制它");
+		// 真正走一次导入：目标配置必须拿到迁移后的列表（不能只看 fieldNames）。
+		TweakifyModConfig target = new TweakifyModConfig();
+		target.applyFrom(read.profile().config(), read.profile().fieldNames());
+		assertEquals(List.of("salute"), target.functions.armorStandPosePresets,
+			"导入档案后目标配置必须拿到迁移后的列表");
 	}
 
 	@Test

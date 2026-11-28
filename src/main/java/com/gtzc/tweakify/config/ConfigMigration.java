@@ -128,7 +128,8 @@ final class ConfigMigration {
 			return false;
 		}
 		List<String> current = config.functions.armorStandPosePresets;
-		if (current.isEmpty()) {
+		if (current == null || current.isEmpty()) {
+			// 显式 JSON null 交给后续 sanitizeAllItems 回写为空列表；主动清空同样保持不变。
 			return false;
 		}
 		List<String> mapped = mapLegacyArmorStandPoseCodes(current);
@@ -167,7 +168,9 @@ final class ConfigMigration {
 				case "thinking" -> TweakifyModConfig.ARMOR_STAND_POSE_ATHENA;
 				case "cheering" -> TweakifyModConfig.ARMOR_STAND_POSE_HONOR;
 				case "sitting" -> "";
-				default -> code;
+				// 已知代码统一成小写规范形式；未知代码保留原样，不破坏用户自定义数据。
+				default -> TweakifyModConfig.SUPPORTED_ARMOR_STAND_POSE_PRESETS.contains(normalized)
+					? normalized : code;
 			};
 			if (replacement.isEmpty() || mapped.contains(replacement)) {
 				continue;

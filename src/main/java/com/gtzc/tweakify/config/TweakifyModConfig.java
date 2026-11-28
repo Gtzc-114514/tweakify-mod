@@ -108,7 +108,7 @@ public class TweakifyModConfig {
 	public static final String LOCATOR_HEAD_INCLUDED_PLAYERS_FIELD = "locatorBarHeadIncludedPlayers";
 	public static final String LOCATOR_HEAD_EXCLUDED_PLAYERS_FIELD = "locatorBarHeadExcludedPlayers";
 
-	// 盔甲架姿态预设列表字段名：内容是姿态代码（sitting 等），不参与物品 ID 规范化。
+	// 盔甲架姿态预设列表字段名：内容是姿态代码（default / salute 等），不参与物品 ID 规范化。
 	public static final String ARMOR_STAND_POSE_PRESETS_FIELD = "armorStandPosePresets";
 
 	// 「更好的盔甲架」父开关字段名：v5 迁移要把旧配置的盔甲架手臂映射到它。

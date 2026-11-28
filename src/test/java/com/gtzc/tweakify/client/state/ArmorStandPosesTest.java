@@ -37,15 +37,41 @@ class ArmorStandPosesTest {
 			r(0, -75, -8), r(4, 63, 8)), poses.get(poses.size() - 1), "最后一个预设是 hero_pose");
 	}
 
-	// 官方动画里的 "-this ± X" 直接作为绝对角度：抽查三个含 Y/Z 分量的姿势。
+	// 官方动画里的 "-this ± X" 直接作为绝对角度：13 个预设逐部位核对。
 	@Test
-	void officialBedrockAnglesArePreserved() {
-		assertEquals(pose(r(15, 0, 0), r(0, 0, 2), r(-30, 15, 15), r(-60, -20, -10),
-			r(-1, 0, -1), r(1, 0, 1)), ArmorStandPoses.resolve(List.of("solemn")).get(0));
-		assertEquals(pose(r(-10, 0, -5), r(0, 0, 0), r(-105, 0, 0), r(-100, 0, 0),
-			r(7, 0, 0), r(-46, 0, 0)), ArmorStandPoses.resolve(List.of("zombie")).get(0));
-		assertEquals(pose(r(-5, 18, 0), r(0, 22, 0), r(8, 0, -114), r(0, 84, 111),
-			r(-111, 55, 0), r(0, 23, -13)), ArmorStandPoses.resolve(List.of("cancan_a")).get(0));
+	void officialBedrockAnglesArePreservedForEveryPreset() {
+		assertOfficial("default", new float[][]{
+			{0, 0, 0}, {0, 0, 0}, {-10, 0, -10}, {-15, 0, 10}, {-1, 0, -1}, {1, 0, 1}});
+		assertOfficial("no_pose", new float[][]{
+			{0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0.01F, 0.01F}, {0, -0.1F, -0.01F}, {0, 0, 0}});
+		assertOfficial("solemn", new float[][]{
+			{15, 0, 0}, {0, 0, 2}, {-30, 15, 15}, {-60, -20, -10}, {-1, 0, -1}, {1, 0, 1}});
+		assertOfficial("athena", new float[][]{
+			{-5, 0, 0}, {0, 0, 2}, {10, 0, -5}, {-60, 20, -10}, {-3, -3, -3}, {3, 3, 3}});
+		assertOfficial("brandish", new float[][]{
+			{-15, 0, 0}, {0, 0, -2}, {20, 0, -10}, {-110, 50, 0}, {5, -3, -3}, {-5, 3, 3}});
+		assertOfficial("honor", new float[][]{
+			{-15, 0, 0}, {0, 0, 0}, {-110, 35, 0}, {-110, -35, 0}, {5, -3, -3}, {-5, 3, 3}});
+		assertOfficial("entertain", new float[][]{
+			{-15, 0, 0}, {0, 0, 0}, {-110, -35, 0}, {-110, 35, 0}, {5, -3, -3}, {-5, 3, 3}});
+		assertOfficial("salute", new float[][]{
+			{0, 0, 0}, {0, 0, 0}, {10, 0, -5}, {-70, -40, 0}, {-1, 0, -1}, {1, 0, 1}});
+		assertOfficial("riposte", new float[][]{
+			{16, 20, 0}, {0, 0, 0}, {4, 8, 237}, {246, 0, 89}, {-14, -18, -16}, {8, 20, 4}});
+		assertOfficial("zombie", new float[][]{
+			{-10, 0, -5}, {0, 0, 0}, {-105, 0, 0}, {-100, 0, 0}, {7, 0, 0}, {-46, 0, 0}});
+		assertOfficial("cancan_a", new float[][]{
+			{-5, 18, 0}, {0, 22, 0}, {8, 0, -114}, {0, 84, 111}, {-111, 55, 0}, {0, 23, -13}});
+		assertOfficial("cancan_b", new float[][]{
+			{-10, -20, 0}, {0, -18, 0}, {0, 0, -112}, {8, 90, 111}, {0, 0, 13}, {-119, -42, 0}});
+		assertOfficial("hero", new float[][]{
+			{-4, 67, 0}, {0, 8, 0}, {16, 32, -8}, {-99, 63, 0}, {0, -75, -8}, {4, 63, 8}});
+	}
+
+	// 基岩版 default_pose 与 Java 原版默认姿态一致（手臂本就略向外）。
+	@Test
+	void defaultPoseMatchesVanillaDefault() {
+		assertEquals(ArmorStandPose.DEFAULT, ArmorStandPoses.resolve(List.of("default")).get(0));
 	}
 
 	@Test
@@ -111,6 +137,18 @@ class ArmorStandPosesTest {
 
 	private static Rotations r(float x, float y, float z) {
 		return new Rotations(x, y, z);
+	}
+
+	private static void assertOfficial(String code, float[][] parts) {
+		assertEquals(poseFrom(parts), ArmorStandPoses.resolve(List.of(code)).get(0), code);
+	}
+
+	private static ArmorStandPose poseFrom(float[][] parts) {
+		return pose(r(parts[0]), r(parts[1]), r(parts[2]), r(parts[3]), r(parts[4]), r(parts[5]));
+	}
+
+	private static Rotations r(float[] v) {
+		return new Rotations(v[0], v[1], v[2]);
 	}
 
 	private static ArmorStandPose pose(Rotations head, Rotations body, Rotations leftArm, Rotations rightArm,
