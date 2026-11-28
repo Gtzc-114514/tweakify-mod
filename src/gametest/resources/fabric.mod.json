@@ -6,7 +6,8 @@
 	"environment": "*",
 	"entrypoints": {
 		"fabric-gametest": [
-			"com.gtzc.tweakify.client.render.BlockMarkerScannerGameTest"
+			"com.gtzc.tweakify.client.render.BlockMarkerScannerGameTest",
+			"com.gtzc.tweakify.client.state.DismountEntityGameTest"
 		]
 	}
 }
