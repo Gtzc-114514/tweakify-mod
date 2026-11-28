@@ -232,5 +232,11 @@ final class ModifiedCatalogEntries {
 		// 禁用玩家盔甲渲染（修改标签）：玩家身上的盔甲层不再渲染。
 		entries.add(modified("disablePlayerArmorRendering"));
 		entries.add(child("disablePlayerArmorRendering", "playerArmorRenderingOtherPlayersOnly"));
+		// 界面背景与提示（修改标签）：计分板/字幕背景、教学提示、多人游戏警告与复述热键。
+		entries.add(modified("disableScoreboardBackground", true));
+		entries.add(modified("disableSubtitleBackground", true));
+		entries.add(modified("disableTutorialToast", true));
+		entries.add(modified("disableMultiplayerWarning", true));
+		entries.add(modified("disableNarratorHotkey", true));
 	}
 }

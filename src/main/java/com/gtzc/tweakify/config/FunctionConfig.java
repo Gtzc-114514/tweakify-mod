@@ -760,6 +760,13 @@ public final class FunctionConfig extends ConfigSection {
 	public volatile boolean nbtAutocomplete = false;
 	public volatile String hotkeyNbtAutocomplete = "";
 
+	// 卸载实体（参考 Dismount Entity）：潜行右键有乘客的船/矿车时，让上面的生物下车。
+	public volatile boolean dismountEntity = false;
+	public volatile String hotkeyDismountEntity = "";
+
+	// 子项：连玩家乘客也一起卸下；关闭时载具上有玩家则整辆跳过。
+	public volatile boolean dismountEntityPlayers = false;
+
 	@Override
 	boolean sanitize() {
 		return runSanitizers(this.sanitizers);

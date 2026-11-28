@@ -473,6 +473,21 @@ public final class ModifiedConfig extends ConfigSection {
 	// 图标文件路径：16 ~ 64 像素的 PNG，支持绝对路径或相对游戏目录的路径。
 	public volatile String customWindowIconPath = "";
 
+	// 禁用计分板背景：计分板侧边栏不再绘制半透明黑色底，文字与分数保持原版。
+	public volatile boolean disableScoreboardBackground = false;
+
+	// 禁用字幕背景：方向字幕条不再绘制半透明底，字幕文字与箭头保持原版。
+	public volatile boolean disableSubtitleBackground = false;
+
+	// 禁用教学提示弹窗：不再弹出“移动”“打开背包”“合成”等原版教程提示。
+	public volatile boolean disableTutorialToast = false;
+
+	// 禁用多人游戏警告：从标题界面进入多人游戏时不再显示安全警告屏幕。
+	public volatile boolean disableMultiplayerWarning = false;
+
+	// 禁用复述功能热键：Ctrl+B 不再切换复述（Narrator）状态，设置中的复述选项不受影响。
+	public volatile boolean disableNarratorHotkey = false;
+
 	@Override
 	boolean sanitize() {
 		return runSanitizers(this.sanitizers);

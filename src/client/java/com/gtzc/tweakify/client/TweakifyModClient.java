@@ -242,7 +242,7 @@ public class TweakifyModClient implements ClientModInitializer, IInitializationH
 		remoteServerLogged = true;
 		TweakifyMod.LOGGER.warn("Connected to a remote server: server-side features (anvil, shovel snow, item despawn, "
 			+ "slime spawn, farmland, pick block, smithing, iron golem minecart, bone meal, active crawling, "
-			+ "thrown spawn eggs, cobweb/fluid/slime/honey physics, frost walker jump fix, "
+			+ "thrown spawn eggs, cobweb/fluid/slime/honey physics, frost walker jump fix, dismount entity, "
 			+ "inventory quick right click, armor stand poses/redstone) only work in single player or on a LAN host");
 	}
 

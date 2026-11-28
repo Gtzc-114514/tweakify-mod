@@ -952,4 +952,13 @@ public final class FunctionConfigOptions {
 	// 只对小型盔甲架显示手臂。
 	public static final ConfigBoolean ARMOR_STAND_ARMS_ONLY_SMALL = new ConfigBoolean(
 		"armorStandArmsOnlySmall", false).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 卸载实体（参考 Dismount Entity）：潜行右键有乘客的船/矿车时，让上面的生物下车。
+	public static final ConfigBooleanHotkeyed DISMOUNT_ENTITY = new ConfigBooleanHotkeyed(
+		"dismountEntity", false, "", ConfigOptionKeys.TOGGLE_HOTKEY_SETTINGS)
+		.apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 连玩家乘客也一起卸下；关闭时载具上有玩家则整辆跳过。
+	public static final ConfigBoolean DISMOUNT_ENTITY_PLAYERS = new ConfigBoolean(
+		"dismountEntityPlayers", false).apply(ConfigOptionKeys.GENERAL_KEY);
 }

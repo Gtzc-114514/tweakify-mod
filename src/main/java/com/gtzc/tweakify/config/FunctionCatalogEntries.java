@@ -280,5 +280,8 @@ final class FunctionCatalogEntries {
 		entries.add(child("betterArmorStands", "armorStandArms"));
 		entries.add(child("armorStandArms", "armorStandArmsOnlyWithItems"));
 		entries.add(child("armorStandArms", "armorStandArmsOnlySmall"));
+		// 卸载实体（功能标签，参考 Dismount Entity）：潜行右键有乘客的船/矿车让生物下车。
+		entries.add(function("dismountEntity", true));
+		entries.add(child("dismountEntity", "dismountEntityPlayers"));
 	}
 }

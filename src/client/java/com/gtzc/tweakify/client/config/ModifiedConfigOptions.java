@@ -590,4 +590,24 @@ public final class ModifiedConfigOptions {
 	// 图标文件路径：空路径表示不加载；支持绝对路径与相对游戏目录的路径。
 	public static final ConfigString CUSTOM_WINDOW_ICON_PATH = new ConfigString(
 		"customWindowIconPath", "").apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 禁用计分板背景：侧边栏不再绘制半透明底。
+	public static final ConfigBoolean DISABLE_SCOREBOARD_BACKGROUND = new ConfigBoolean(
+		"disableScoreboardBackground", false).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 禁用字幕背景：方向字幕条不再绘制半透明底。
+	public static final ConfigBoolean DISABLE_SUBTITLE_BACKGROUND = new ConfigBoolean(
+		"disableSubtitleBackground", false).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 禁用教学提示弹窗：不再弹出原版教程提示。
+	public static final ConfigBoolean DISABLE_TUTORIAL_TOAST = new ConfigBoolean(
+		"disableTutorialToast", false).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 禁用多人游戏警告：进入多人游戏时不再显示安全警告屏幕。
+	public static final ConfigBoolean DISABLE_MULTIPLAYER_WARNING = new ConfigBoolean(
+		"disableMultiplayerWarning", false).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 禁用复述功能热键：Ctrl+B 不再切换复述状态。
+	public static final ConfigBoolean DISABLE_NARRATOR_HOTKEY = new ConfigBoolean(
+		"disableNarratorHotkey", false).apply(ConfigOptionKeys.GENERAL_KEY);
 }

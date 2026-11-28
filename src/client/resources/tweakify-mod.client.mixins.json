@@ -199,7 +199,13 @@
 		"ChatComponentHideSigningMixin",
 		"ToastManagerHideSigningMixin",
 		"MultiPlayerGameModeDropConfirmMixin",
-		"MinecraftStartupTimeMixin"
+		"MinecraftStartupTimeMixin",
+		"HudScoreboardBackgroundMixin",
+		"SubtitleOverlayBackgroundMixin",
+		"ToastManagerTutorialToastMixin",
+		"TitleScreenMultiplayerWarningMixin",
+		"KeyboardHandlerNarratorHotkeyMixin",
+		"PlayerDismountEntityMixin"
 	],
 	"mixinextras": {
 		"minVersion": "0.5.5"
