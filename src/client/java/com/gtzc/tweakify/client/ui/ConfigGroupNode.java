@@ -47,4 +47,9 @@ public final class ConfigGroupNode {
 	public void toggle() {
 		this.expanded = !this.expanded;
 	}
+
+	// 来源跳转用：强制展开祖先分组，保证目标配置行在目标标签里可见。
+	public void expand() {
+		this.expanded = true;
+	}
 }

@@ -20,6 +20,8 @@ final class GeneralCatalogEntries {
 		entries.add(root("language"));
 		entries.add(child("language", "followSystemLanguage"));
 		entries.add(root("openConfigGui"));
+		// 直接打开收藏标签的快捷键（纯快捷键项）。
+		entries.add(root("openFavoritesGui"));
 		// 标签记忆（通用标签）
 		entries.add(root("rememberSelectedTab"));
 		entries.add(child("rememberSelectedTab", "rememberSelectedTabFallback"));
@@ -36,10 +38,15 @@ final class GeneralCatalogEntries {
 		// 收藏系统父项：星标样式、显隐、位置、置顶与收藏包含子项作为子设置。
 		entries.add(general("favoriteSystem", false));
 		entries.add(child("favoriteSystem", "favoriteStarStyle"));
+		entries.add(child("favoriteSystem", "favoriteStarSize"));
+		entries.add(child("favoriteSystem", "favoriteStarColor"));
+		entries.add(child("favoriteSystem", "favoriteEmptyStarColor"));
 		entries.add(child("favoriteSystem", "favoriteShowStars"));
 		entries.add(child("favoriteSystem", "favoriteStarPosition"));
 		entries.add(child("favoriteSystem", "favoritePin"));
+		entries.add(child("favoriteSystem", "favoriteSourceJump"));
 		entries.add(child("favoriteSystem", "favoriteGlobalSearch"));
+		entries.add(child("favoriteSystem", "favoriteWorlds"));
 		entries.add(child("favoriteSystem", "favoriteIncludeChildren"));
 		entries.add(general("searchHighlight", true));
 		entries.add(child("searchHighlight", "searchHighlightColor"));

@@ -808,6 +808,50 @@ public class TweakifyModConfig {
 	public static final List<String> SUPPORTED_FAVORITE_STAR_POSITIONS = List.of(
 		FAVORITE_STAR_POSITION_RIGHT, FAVORITE_STAR_POSITION_LEFT);
 
+	// 收藏星尺寸（像素）与默认颜色（#AARRGGBB）。
+	// 文字星形按尺寸缩放；纹理样式（下界之星）按 16px 为基准等比缩放。
+	public static final int MIN_FAVORITE_STAR_SIZE = 12;
+	public static final int MAX_FAVORITE_STAR_SIZE = 22;
+	public static final int DEFAULT_FAVORITE_STAR_SIZE = 16;
+	public static final String DEFAULT_FAVORITE_STAR_COLOR = "#FFFFD45E";
+	public static final String DEFAULT_FAVORITE_EMPTY_STAR_COLOR = "#FFCCCCCC";
+
+	// 解析 #RRGGBB / #AARRGGBB（可省略 #）；非法值返回 null。
+	public static Integer parseArgbColor(String value) {
+		if (value == null) {
+			return null;
+		}
+		String hex = value.trim();
+		if (hex.startsWith("#")) {
+			hex = hex.substring(1);
+		}
+		if (hex.length() == 6) {
+			hex = "FF" + hex;
+		}
+		if (hex.length() != 8) {
+			return null;
+		}
+		for (int i = 0; i < hex.length(); i++) {
+			if (Character.digit(hex.charAt(i), 16) < 0) {
+				return null;
+			}
+		}
+		try {
+			return (int) Long.parseLong(hex, 16);
+		} catch (NumberFormatException e) {
+			return null;
+		}
+	}
+
+	// 规范化颜色字符串：合法值转成大写 #AARRGGBB，非法值回退到指定默认值。
+	public static String normalizeArgbColor(String value, String fallback) {
+		Integer argb = parseArgbColor(value);
+		if (argb == null) {
+			argb = parseArgbColor(fallback);
+		}
+		return argb == null ? fallback : String.format(java.util.Locale.ROOT, "#%08X", argb);
+	}
+
 	// 铁傀儡自动上车的最大玩家距离（0 ~ 64 格，0 = 不限制）。
 	public static final int MIN_IRON_GOLEM_PICKUP_DISTANCE = 0;
 	public static final int MAX_IRON_GOLEM_PICKUP_DISTANCE = 64;

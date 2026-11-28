@@ -434,15 +434,15 @@ public class TweakifyModConfigScreen extends GuiConfigsBase {
 			if (!FavoriteStarRenderer.isEnabled()) {
 				return result;
 			}
-			// 收藏标签只列收藏项（缩进保留真实层级，但不提供展开按钮），
-			// 不把未收藏的父分组当作路径显示，避免收藏清单被分组噪声填满；
-			// 开启「收藏包含子项」时，父项下的全部后代随父项一起显示。
+			// 收藏标签只列收藏项（缩进保留真实层级）：
+			// - 「收藏包含子项」开启时父项下的全部后代随父项显示（无折叠按钮）；
+			// - 关闭时收藏父项可点 [+] 手动展开子项（子项不必单独收藏）。
 			// 先取一次快照：遍历配置树时逐项查询会把同一把锁重复加几十次。
 			Set<String> favorites = FavoritesStorage.configFavoriteSnapshot();
 			// 配置尚未初始化时按默认值（开启）处理。
 			boolean includeChildren = TweakifyMod.config().general.favoriteIncludeChildren;
 			for (ConfigGroupNode root : ROOTS) {
-				appendFavorites(root, 0, result, favorites, false, includeChildren);
+				appendFavorites(root, 0, result, favorites, includeChildren, false, respectExpansion);
 			}
 			return result;
 		}
@@ -469,6 +469,77 @@ public class TweakifyModConfigScreen extends GuiConfigsBase {
 	// 收藏页搜索全部配置：收藏标签输入关键词时搜索所有配置项，清空搜索后回到收藏快照。
 	static boolean favoriteGlobalSearchEnabled() {
 		return FavoriteStarRenderer.isEnabled() && TweakifyMod.config().general.favoriteGlobalSearch;
+	}
+
+	// 来源跳转的目标标签：按配置目录分类决定。
+	static ConfigTab sourceTabOf(String configName) {
+		if (TestingConfigOptions.PROFILE_EDITOR.getName().equals(configName)) {
+			return ConfigTab.TESTING;
+		}
+		if (GeneralConfigOptions.LOG_CLEANUP_NOW.getName().equals(configName)) {
+			return ConfigTab.GENERAL;
+		}
+		ConfigCatalog.Tab category = ConfigCatalog.tabOf(configName);
+		if (category == null) {
+			return ConfigTab.GENERAL;
+		}
+		return switch (category) {
+			case FUNCTION, FUNCTION_AND_GENERAL -> ConfigTab.FUNCTIONS;
+			case DISPLAY -> ConfigTab.DISPLAY;
+			case MODIFIED -> ConfigTab.MODIFIED;
+			case FIX -> ConfigTab.FIXING;
+			case OPTIMIZATION -> ConfigTab.OPTIMIZATION;
+			case TESTING -> ConfigTab.TESTING;
+		};
+	}
+
+	// 收藏标签内点击名称：展开目标项的祖先分组，切回原标签并滚动到该行。
+	void jumpToSource(String configName) {
+		for (String ancestor : ConfigCatalog.ancestorsOf(configName)) {
+			ConfigGroupNode node = NODES_BY_NAME.get(ancestor);
+			if (node != null) {
+				node.expand();
+			}
+		}
+		ConfigTab target = sourceTabOf(configName);
+		this.currentTab = target;
+		rememberedTab = target;
+		if (this.getListWidget() != null) {
+			this.getListWidget().resetScrollbarPosition();
+		}
+		this.initGui();
+		List<IConfigBase> visible = visibleConfigs(target);
+		int index = -1;
+		for (int i = 0; i < visible.size(); i++) {
+			if (visible.get(i).getName().equals(configName)) {
+				index = i;
+				break;
+			}
+		}
+		TweakifyModConfigListWidget list = configList();
+		if (list != null && index >= 0) {
+			list.restoreScrollPosition(index, 0);
+		}
+	}
+
+	// 快捷键入口：已经打开配置界面时切到收藏标签，否则新建一个直接停在收藏标签的界面。
+	public void showFavorites() {
+		if (this.currentTab == ConfigTab.FAVORITES) {
+			this.initGui();
+			return;
+		}
+		this.currentTab = ConfigTab.FAVORITES;
+		rememberedTab = ConfigTab.FAVORITES;
+		if (this.getListWidget() != null) {
+			this.getListWidget().resetScrollbarPosition();
+		}
+		this.initGui();
+	}
+
+	public static TweakifyModConfigScreen forFavorites(Screen parent) {
+		TweakifyModConfigScreen screen = new TweakifyModConfigScreen(parent);
+		screen.currentTab = ConfigTab.FAVORITES;
+		return screen;
 	}
 
 	// 收藏置顶：把含收藏项的配置分组整体移到当前标签最前面；
@@ -506,18 +577,25 @@ public class TweakifyModConfigScreen extends GuiConfigsBase {
 	}
 
 	// 收藏项按配置树顺序展开为扁平清单：先父项后子项，缩进沿用真实深度。
-	// ancestorFavorite 表示某个祖先已被收藏：开启 includeChildren 时，整棵子树都进入清单。
+	// shownByAncestor 表示祖先收藏项已展开并显示本节点（本节点不必单独收藏）；
+	// includeChildren 把所有后代一次性展开；respectExpansion=false（搜索）同样忽略折叠状态。
 	private static void appendFavorites(ConfigGroupNode node, int depth, List<IConfigBase> result,
-										Set<String> favorites, boolean ancestorFavorite,
-										boolean includeChildren) {
+										Set<String> favorites, boolean includeChildren,
+										boolean shownByAncestor, boolean respectExpansion) {
 		boolean favorited = favorites.contains(node.config().getName());
-		if (favorited || (includeChildren && ancestorFavorite)) {
+		boolean show = favorited || shownByAncestor;
+		if (show) {
 			result.add(node.config());
-			NODE_INFO.put(node.config().getName(), new NodeInfo(depth, false, false));
+			boolean hasToggle = node.hasChildren() && !includeChildren && respectExpansion;
+			NODE_INFO.put(node.config().getName(),
+				new NodeInfo(depth, hasToggle, !respectExpansion || node.isExpanded()));
 		}
-		boolean childrenInheritFavorite = ancestorFavorite || favorited;
+		boolean expandChildren = show
+			&& (includeChildren || (respectExpansion && node.isExpanded()));
+		// 即使本节点不在收藏清单里，也要继续向下找单独收藏的后代。
 		for (ConfigGroupNode child : node.children()) {
-			appendFavorites(child, depth + 1, result, favorites, childrenInheritFavorite, includeChildren);
+			appendFavorites(child, depth + 1, result, favorites, includeChildren,
+				expandChildren, respectExpansion);
 		}
 	}
 

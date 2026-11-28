@@ -5,14 +5,11 @@ import fi.dy.masa.malilib.config.IConfigOptionListEntry;
 import net.minecraft.resources.Identifier;
 
 /**
- * 收藏星样式：自绘星形 / 原版下界之星。
+ * 收藏星样式：文字星形（★/☆，可配色与缩放）/ 原版下界之星纹理。
  *
- * <p>两套外观各自携带 5 张纹理（未收藏、已收藏、悬停两种、聚焦外框）；
- * 纹理在枚举构造时一次性构造好标识符，绘制路径不再拼接字符串。
- *
- * <p>纹理尺寸与资源 PNG 保持一致（星形 9x9、下界之星 13x13），
- * 绘制时按真实分辨率 1:1 居中画在 16x16 交互区域内；替换纹理后需同步这里，
- * 单元测试会读取资源并校验声明尺寸，漏改会直接失败。
+ * <p>文字星形走 {@code gui.text}，颜色与尺寸子设置只对它生效；下界之星继续用纹理，
+ * 保留原版外观，尺寸按 16px 为基准同比缩放。纹理尺寸与资源 PNG 保持一致
+ *（星形 9x9、下界之星 13x13），单元测试会读取资源并校验声明尺寸。
  */
 public enum FavoriteStarStyle implements CodeOptionEntry {
 	STAR(TweakifyModConfig.FAVORITE_STAR_STYLE_STAR,
@@ -73,6 +70,11 @@ public enum FavoriteStarStyle implements CodeOptionEntry {
 	@Override
 	public String translationKey() {
 		return this.translationKey;
+	}
+
+	// 文字星形样式：颜色/尺寸配置只对它生效。
+	public boolean usesGlyph() {
+		return this == STAR;
 	}
 
 	// 纹理像素尺寸（与资源 PNG 一致，测试会校验）。

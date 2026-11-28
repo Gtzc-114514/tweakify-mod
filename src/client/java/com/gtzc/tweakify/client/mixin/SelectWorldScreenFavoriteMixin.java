@@ -26,7 +26,7 @@ public abstract class SelectWorldScreenFavoriteMixin {
 		if (this.deleteButton == null) {
 			return;
 		}
-		if (summary != null && FavoriteStarRenderer.isEnabled()
+		if (summary != null && FavoriteStarRenderer.worldFavoritesEnabled()
 			&& FavoritesStorage.isWorldFavorite(summary.getLevelId())) {
 			this.deleteButton.active = false;
 			this.deleteButton.setTooltip(Tooltip.create(

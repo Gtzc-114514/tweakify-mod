@@ -286,6 +286,17 @@ public class TweakifyModClient implements ClientModInitializer, IInitializationH
 			return true;
 		});
 
+		// 直接打开收藏标签：已打开配置界面时切到收藏标签，否则新建界面并停在收藏标签。
+		GeneralConfigOptions.OPEN_FAVORITES_GUI.getKeybind().setCallback((action, key) -> {
+			Minecraft client = Minecraft.getInstance();
+			if (client.gui.screen() instanceof TweakifyModConfigScreen screen) {
+				screen.showFavorites();
+			} else {
+				client.setScreenAndShow(TweakifyModConfigScreen.forFavorites(null));
+			}
+			return true;
+		});
+
 		// 复制物体 ID：开关自身的热键沿用 MaLiLib 默认的“切换开关”，
 		// 真正执行复制的是子设置 copyTargetId 的快捷键（界面打开时也能用）。
 		FunctionConfigOptions.COPY_TARGET_ID_HOTKEY.getKeybind().setCallback((action, key) -> {

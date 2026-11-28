@@ -518,13 +518,20 @@ class TweakifyModConfigScreenTest {
 		assertTab("hideItemFrames", TweakifyModConfigScreen.ConfigTab.MODIFIED);
 		// 附魔台附魔信息归入功能标签；收藏包含子项归入通用标签。
 		assertTab("enchantingTableInfo", TweakifyModConfigScreen.ConfigTab.FUNCTIONS);
-		// 收藏系统为通用标签父项，星标样式、显隐、位置、置顶与包含子项为子设置。
+		// 收藏系统为通用标签父项，星标样式、尺寸、颜色、显隐、位置、置顶、来源跳转、
+		// 全局搜索、存档列表收藏与包含子项为子设置。
+		assertTab("openFavoritesGui", TweakifyModConfigScreen.ConfigTab.GENERAL);
 		assertTab("favoriteSystem", TweakifyModConfigScreen.ConfigTab.GENERAL);
 		assertTab("favoriteStarStyle", TweakifyModConfigScreen.ConfigTab.GENERAL);
+		assertTab("favoriteStarSize", TweakifyModConfigScreen.ConfigTab.GENERAL);
+		assertTab("favoriteStarColor", TweakifyModConfigScreen.ConfigTab.GENERAL);
+		assertTab("favoriteEmptyStarColor", TweakifyModConfigScreen.ConfigTab.GENERAL);
 		assertTab("favoriteShowStars", TweakifyModConfigScreen.ConfigTab.GENERAL);
 		assertTab("favoriteStarPosition", TweakifyModConfigScreen.ConfigTab.GENERAL);
 		assertTab("favoritePin", TweakifyModConfigScreen.ConfigTab.GENERAL);
+		assertTab("favoriteSourceJump", TweakifyModConfigScreen.ConfigTab.GENERAL);
 		assertTab("favoriteGlobalSearch", TweakifyModConfigScreen.ConfigTab.GENERAL);
+		assertTab("favoriteWorlds", TweakifyModConfigScreen.ConfigTab.GENERAL);
 		assertTab("favoriteIncludeChildren", TweakifyModConfigScreen.ConfigTab.GENERAL);
 		// 世界内可视化迁移到显示标签。
 		for (String name : new String[] {
@@ -550,6 +557,29 @@ class TweakifyModConfigScreenTest {
 		assertTab("debugInfoOverlay", TweakifyModConfigScreen.ConfigTab.TESTING);
 		assertTab("debugInfoShowPerformance", TweakifyModConfigScreen.ConfigTab.TESTING);
 		assertTab("debugProbeReport", TweakifyModConfigScreen.ConfigTab.TESTING);
+	}
+
+	// 来源跳转：目标标签必须与配置目录分类一致，两个界面操作项单独映射。
+	@Test
+	void sourceTabMappingMatchesCatalog() {
+		assertEquals(TweakifyModConfigScreen.ConfigTab.FUNCTIONS,
+			TweakifyModConfigScreen.sourceTabOf("cameraMotion"));
+		assertEquals(TweakifyModConfigScreen.ConfigTab.DISPLAY,
+			TweakifyModConfigScreen.sourceTabOf("attackRangeDisplay"));
+		assertEquals(TweakifyModConfigScreen.ConfigTab.MODIFIED,
+			TweakifyModConfigScreen.sourceTabOf("disablePetDamage"));
+		assertEquals(TweakifyModConfigScreen.ConfigTab.FIXING,
+			TweakifyModConfigScreen.sourceTabOf("betterBold"));
+		assertEquals(TweakifyModConfigScreen.ConfigTab.OPTIMIZATION,
+			TweakifyModConfigScreen.sourceTabOf("miniHudFpsOptimization"));
+		assertEquals(TweakifyModConfigScreen.ConfigTab.TESTING,
+			TweakifyModConfigScreen.sourceTabOf("debugInfoOverlay"));
+		assertEquals(TweakifyModConfigScreen.ConfigTab.TESTING,
+			TweakifyModConfigScreen.sourceTabOf("profileEditor"));
+		assertEquals(TweakifyModConfigScreen.ConfigTab.GENERAL,
+			TweakifyModConfigScreen.sourceTabOf("logCleanupNow"));
+		assertEquals(TweakifyModConfigScreen.ConfigTab.GENERAL,
+			TweakifyModConfigScreen.sourceTabOf("favoriteSystem"));
 	}
 
 	private static void assertTab(String name, TweakifyModConfigScreen.ConfigTab expected) {

@@ -33,7 +33,7 @@ public final class WorldListFavorites {
 
 	// 切换收藏并立即刷新列表顺序与底部按钮状态。
 	public static boolean toggle(WorldSelectionList.WorldListEntry entry, WorldSelectionList list) {
-		if (!FavoriteStarRenderer.isEnabled()) {
+		if (!FavoriteStarRenderer.worldFavoritesEnabled()) {
 			return false;
 		}
 		boolean favorite = FavoritesStorage.toggleWorldFavorite(entry.getLevelSummary().getLevelId());
@@ -103,7 +103,7 @@ public final class WorldListFavorites {
 		if (!(entry instanceof WorldSelectionList.WorldListEntry worldEntry)) {
 			return rankFor(false, false);
 		}
-		return rankFor(true, FavoriteStarRenderer.isEnabled()
+		return rankFor(true, FavoriteStarRenderer.worldFavoritesEnabled()
 			&& FavoritesStorage.isWorldFavorite(worldEntry.getLevelSummary().getLevelId()));
 	}
 

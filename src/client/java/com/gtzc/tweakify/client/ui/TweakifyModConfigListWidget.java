@@ -12,6 +12,7 @@ import fi.dy.masa.malilib.gui.widgets.WidgetConfigOption;
 import fi.dy.masa.malilib.gui.widgets.WidgetListConfigOptions;
 import fi.dy.masa.malilib.render.GuiContext;
 import fi.dy.masa.malilib.util.input.ScanCodes;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.util.Util;
@@ -72,11 +73,15 @@ public class TweakifyModConfigListWidget extends WidgetListConfigOptions {
 	private boolean appliedHighlightEnabled;
 
 	// 收藏相关的显示状态同样在构造条目时缓存：在界面上改子设置后需要立即重建，
-	// 否则星标显隐、左右位置与置顶顺序要等到切标签才生效。
+	// 否则星标显隐、尺寸、来源跳转与置顶顺序要等到切标签才生效。
+	private boolean appliedFavoriteSystem;
 	private boolean appliedFavoriteShowStars;
 	private boolean appliedFavoriteStarLeft;
+	private int appliedFavoriteStarSize;
+	private boolean appliedFavoriteSourceJump;
 	private boolean appliedFavoritePin;
 	private boolean appliedFavoriteGlobalSearch;
+	private boolean appliedFavoriteIncludeChildren;
 
 	public TweakifyModConfigListWidget(int x, int y, int width, int height, int configWidth,
 									  float scale, boolean useKeybindSearch, GuiConfigsBase parent) {
@@ -88,22 +93,33 @@ public class TweakifyModConfigListWidget extends WidgetListConfigOptions {
 	// 记录当前收藏子设置的取值，供每帧比对是否需要在界面上立即生效。
 	private void applyFavoriteSnapshot() {
 		TweakifyModConfig config = TweakifyMod.config();
+		this.appliedFavoriteSystem = config.general.favoriteSystem;
 		this.appliedFavoriteShowStars = FavoriteStarRenderer.showStars();
 		this.appliedFavoriteStarLeft = FavoriteStarRenderer.isStarOnLeft();
+		this.appliedFavoriteStarSize = FavoriteStarRenderer.starSize();
+		this.appliedFavoriteSourceJump = config.general.favoriteSourceJump;
 		this.appliedFavoritePin = config.general.favoritePin;
 		this.appliedFavoriteGlobalSearch = config.general.favoriteGlobalSearch;
+		this.appliedFavoriteIncludeChildren = config.general.favoriteIncludeChildren;
 	}
 
-	// 收藏子设置变化时立即刷新：显示/位置只需重建控件，置顶/全局搜索需要重取列表。
+	// 收藏子设置变化时立即刷新：显示类只需重建控件，列表成员/顺序类需要重取列表。
 	private void refreshFavoriteState() {
 		TweakifyModConfig config = TweakifyMod.config();
-		boolean showStars = FavoriteStarRenderer.showStars();
-		boolean starLeft = FavoriteStarRenderer.isStarOnLeft();
-		boolean entriesChanged = config.general.favoritePin != this.appliedFavoritePin
-			|| config.general.favoriteGlobalSearch != this.appliedFavoriteGlobalSearch;
-		boolean widgetsChanged = showStars != this.appliedFavoriteShowStars
-			|| starLeft != this.appliedFavoriteStarLeft;
+		boolean entriesChanged = config.general.favoriteSystem != this.appliedFavoriteSystem
+			|| config.general.favoritePin != this.appliedFavoritePin
+			|| config.general.favoriteGlobalSearch != this.appliedFavoriteGlobalSearch
+			|| config.general.favoriteIncludeChildren != this.appliedFavoriteIncludeChildren;
+		boolean widgetsChanged = FavoriteStarRenderer.showStars() != this.appliedFavoriteShowStars
+			|| FavoriteStarRenderer.isStarOnLeft() != this.appliedFavoriteStarLeft
+			|| FavoriteStarRenderer.starSize() != this.appliedFavoriteStarSize
+			|| config.general.favoriteSourceJump != this.appliedFavoriteSourceJump;
 		if (!entriesChanged && !widgetsChanged) {
+			return;
+		}
+		// 拖动尺寸滑条时不能立刻重建行控件，否则滑条会在拖动中被销毁；
+		// 松开左键后的下一帧再应用变化。
+		if (Minecraft.getInstance().mouseHandler.isLeftPressed()) {
 			return;
 		}
 		applyFavoriteSnapshot();

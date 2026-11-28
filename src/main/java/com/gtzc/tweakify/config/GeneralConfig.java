@@ -18,7 +18,8 @@ public final class GeneralConfig extends ConfigSection {
 	// 已登记字段级校验器的字段名：language 需要回退到支持的语言，标签回退需要合法代码，平滑时长需要夹紧范围。
 	private static final List<String> SANITIZED_FIELDS =
 		List.of("language", "rememberSelectedTabFallback", "smoothScrollDuration",
-			"favoriteStarStyle", "favoriteStarPosition", "searchHighlightColor", "logCleanupKeepCount",
+			"favoriteStarStyle", "favoriteStarPosition", "favoriteStarSize", "favoriteStarColor",
+			"favoriteEmptyStarColor", "searchHighlightColor", "logCleanupKeepCount",
 			"fastScrollMultiplier");
 
 	// 模组界面语言代码（zh_cn / en_us / ru_ru / fr_fr）；跟随系统语言时忽略。
@@ -76,6 +77,15 @@ public final class GeneralConfig extends ConfigSection {
 	// 收藏星样式：控件界面与存档列表右侧/左侧星标的皮肤（star / nether_star）。
 	public volatile String favoriteStarStyle = TweakifyModConfig.DEFAULT_FAVORITE_STAR_STYLE;
 
+	// 收藏星尺寸（像素）：文字星形按此尺寸缩放，下界之星纹理同比缩放。
+	public volatile int favoriteStarSize = TweakifyModConfig.DEFAULT_FAVORITE_STAR_SIZE;
+
+	// 已收藏星的颜色（#AARRGGBB）：仅文字星形（star）样式使用。
+	public volatile String favoriteStarColor = TweakifyModConfig.DEFAULT_FAVORITE_STAR_COLOR;
+
+	// 未收藏星的颜色（#AARRGGBB）：仅文字星形（star）样式使用。
+	public volatile String favoriteEmptyStarColor = TweakifyModConfig.DEFAULT_FAVORITE_EMPTY_STAR_COLOR;
+
 	// 显示配置行收藏星标：关闭后只隐藏配置行上的星标，存档列表星标常显，收藏数据保留。
 	public volatile boolean favoriteShowStars = true;
 
@@ -84,6 +94,12 @@ public final class GeneralConfig extends ConfigSection {
 
 	// 收藏置顶：收藏的配置分组在当前标签内置顶，父子项按组移动。
 	public volatile boolean favoritePin = true;
+
+	// 来源跳转：在收藏标签点击配置名称时跳回它原本的标签页并定位到该行。
+	public volatile boolean favoriteSourceJump = true;
+
+	// 存档列表收藏：关闭后隐藏存档行收藏星，同时取消置顶与删除保护；收藏数据保留。
+	public volatile boolean favoriteWorlds = true;
 
 	// 收藏页搜索全部配置：收藏标签输入关键词时搜索所有配置项（已收藏项优先），
 	// 清空搜索后恢复收藏快照。
@@ -94,6 +110,12 @@ public final class GeneralConfig extends ConfigSection {
 
 	// 打开配置界面的快捷键，默认 G + C。
 	public volatile String hotkeyOpenConfigGui = "G,C";
+
+	// 直接打开「收藏」标签的快捷键，默认未绑定。
+	public volatile String hotkeyOpenFavoritesGui = "";
+
+	// 收藏系统总开关的切换快捷键，默认未绑定。
+	public volatile String hotkeyFavoriteSystem = "";
 
 	// 日志清理：启动时把 logs 目录里的旧日志归档清理到指定数量，latest.log 永不删除。
 	public volatile boolean logCleanup = false;
@@ -125,6 +147,8 @@ public final class GeneralConfig extends ConfigSection {
 		changed |= sanitizeSmoothScrollDuration();
 		changed |= sanitizeFavoriteStarStyle();
 		changed |= sanitizeFavoriteStarPosition();
+		changed |= sanitizeFavoriteStarSize();
+		changed |= sanitizeFavoriteColors();
 		changed |= sanitizeSearchHighlightColor();
 		changed |= sanitizeLogCleanupKeepCount();
 		changed |= sanitizeFastScrollMultiplier();
@@ -177,6 +201,39 @@ public final class GeneralConfig extends ConfigSection {
 		LOGGER.warn("Ignoring unsupported favorite star position: {}", favoriteStarPosition);
 		favoriteStarPosition = TweakifyModConfig.DEFAULT_FAVORITE_STAR_POSITION;
 		return true;
+	}
+
+	// 收藏星尺寸夹到 12 ~ 22 像素。
+	private boolean sanitizeFavoriteStarSize() {
+		int clamped = Math.max(TweakifyModConfig.MIN_FAVORITE_STAR_SIZE,
+			Math.min(TweakifyModConfig.MAX_FAVORITE_STAR_SIZE, favoriteStarSize));
+		if (clamped == favoriteStarSize) {
+			return false;
+		}
+		LOGGER.warn("Clamping favoriteStarSize from {} to {}", favoriteStarSize, clamped);
+		favoriteStarSize = clamped;
+		return true;
+	}
+
+	// 收藏星颜色只接受 #RRGGBB / #AARRGGBB，非法值回退到默认颜色。
+	private boolean sanitizeFavoriteColors() {
+		boolean changed = false;
+		String starColor = TweakifyModConfig.normalizeArgbColor(
+			favoriteStarColor, TweakifyModConfig.DEFAULT_FAVORITE_STAR_COLOR);
+		if (!starColor.equals(favoriteStarColor)) {
+			LOGGER.warn("Normalizing favoriteStarColor from {} to {}", favoriteStarColor, starColor);
+			favoriteStarColor = starColor;
+			changed = true;
+		}
+		String emptyColor = TweakifyModConfig.normalizeArgbColor(
+			favoriteEmptyStarColor, TweakifyModConfig.DEFAULT_FAVORITE_EMPTY_STAR_COLOR);
+		if (!emptyColor.equals(favoriteEmptyStarColor)) {
+			LOGGER.warn("Normalizing favoriteEmptyStarColor from {} to {}",
+				favoriteEmptyStarColor, emptyColor);
+			favoriteEmptyStarColor = emptyColor;
+			changed = true;
+		}
+		return changed;
 	}
 
 	// 搜索高亮颜色只接受登记值，未知代码回退到金色。

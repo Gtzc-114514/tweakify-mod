@@ -1,5 +1,6 @@
 package com.gtzc.tweakify.client.mixin;
 
+import com.gtzc.tweakify.client.render.FavoriteStarRenderer;
 import com.gtzc.tweakify.client.ui.WorldListFavorites;
 import com.gtzc.tweakify.config.FavoritesStorage;
 import net.minecraft.client.gui.screens.worldselection.WorldSelectionList;
@@ -20,6 +21,9 @@ public abstract class WorldSelectionListFavoriteMixin {
 	@Inject(method = "fillLevels", at = @At("TAIL"))
 	private void tweakify$sortFavoritesFirst(String filter, List<LevelSummary> levels, CallbackInfo ci) {
 		WorldSelectionList list = (WorldSelectionList) (Object) this;
+		if (!FavoriteStarRenderer.worldFavoritesEnabled()) {
+			return;
+		}
 		if (((WorldSelectionListAccessor) list).tweakify$entryType()
 			!= WorldSelectionList.EntryType.SINGLEPLAYER) {
 			return;

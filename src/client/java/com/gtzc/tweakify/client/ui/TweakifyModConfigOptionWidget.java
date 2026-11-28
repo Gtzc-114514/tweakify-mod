@@ -293,10 +293,19 @@ public class TweakifyModConfigOptionWidget extends WidgetConfigOption {
 		int maxWidth = Math.max(20, this.labelWidth - this.labelShift);
 		String text = this.truncateToWidthKeepingMatch(
 			this.config.getConfigGuiDisplayName(), maxWidth, this.highlightFilter);
+		TweakifyModConfigScreen screen = this.host instanceof TweakifyModConfigScreen target ? target : null;
+		// 收藏标签内点击名称跳回原配置行；其他标签的名称保持只读。
+		Runnable onJump = screen != null
+			&& screen.currentTab() == TweakifyModConfigScreen.ConfigTab.FAVORITES
+			&& FavoriteStarRenderer.sourceJumpEnabled()
+			? () -> screen.jumpToSource(this.config.getName())
+			: null;
 		for (int i = 0; i < this.subWidgets.size(); i++) {
 			WidgetBase widget = this.subWidgets.get(i);
 			if (widget instanceof WidgetLabel) {
-				this.subWidgets.set(i, new NameLabel(widget.getX(), widget.getY(), text, this.highlightFilter));
+				int labelWidth = onJump == null ? 0 : this.textRenderer.width(text);
+				this.subWidgets.set(i, new NameLabel(widget.getX(), widget.getY(), labelWidth, text,
+					this.highlightFilter, onJump));
 				return;
 			}
 		}
@@ -354,7 +363,7 @@ public class TweakifyModConfigOptionWidget extends WidgetConfigOption {
 		private final TweakifyModConfigScreen screen;
 
 		FavoriteStarWidget(int x, int y, String configName, TweakifyModConfigScreen screen) {
-			super(x, y, FavoriteStarRenderer.SIZE, FavoriteStarRenderer.SIZE);
+			super(x, y, FavoriteStarRenderer.starSize(), FavoriteStarRenderer.starSize());
 			this.configName = configName;
 			this.screen = screen;
 		}
@@ -405,21 +414,36 @@ public class TweakifyModConfigOptionWidget extends WidgetConfigOption {
 	}
 
 	// 本地化名称标签：与 WidgetLabel 相同的阴影文字样式，但文本已在构造时截断；
-	// 命中搜索关键词的片段换成高亮色。
+	// 命中搜索关键词的片段换成高亮色；收藏标签里悬停时显示下划线并可点击跳回原标签。
 	private static class NameLabel extends WidgetBase {
 		private final String text;
 		private final String filter;
+		private final Runnable onJump;
 
-		NameLabel(int x, int y, String text, String filter) {
-			super(x, y, 0, 9);
+		NameLabel(int x, int y, int width, String text, String filter, Runnable onJump) {
+			super(x, y, width, 9);
 			this.text = text;
 			this.filter = filter;
+			this.onJump = onJump;
 		}
 
 		@Override
 		public void render(GuiContext gui, int mouseX, int mouseY, boolean hovered) {
 			drawHighlighted(gui, this.textRenderer, this.text, this.x, this.y,
 				0xFFFFFFFF, this.filter, true);
+			if (this.onJump != null && hovered) {
+				gui.fill(this.x, this.y + 9, this.x + this.textRenderer.width(this.text), this.y + 10,
+					0xFFFFFFFF);
+			}
+		}
+
+		@Override
+		protected boolean onMouseClickedImpl(MouseButtonEvent event, boolean notHovering) {
+			if (this.onJump == null || event.input() != ScanCodes.OFFSET_MOUSE_LEFT) {
+				return false;
+			}
+			this.onJump.run();
+			return true;
 		}
 	}
 

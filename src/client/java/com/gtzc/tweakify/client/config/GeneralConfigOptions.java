@@ -6,6 +6,7 @@ import fi.dy.masa.malilib.config.options.ConfigBooleanHotkeyed;
 import fi.dy.masa.malilib.config.options.ConfigHotkey;
 import fi.dy.masa.malilib.config.options.ConfigInteger;
 import fi.dy.masa.malilib.config.options.ConfigOptionList;
+import fi.dy.masa.malilib.config.options.ConfigString;
 
 /**
  * 「通用」标签的配置项声明。
@@ -34,13 +35,26 @@ public final class GeneralConfigOptions {
 	public static final ConfigOptionList REMEMBER_SELECTED_TAB_FALLBACK = new ConfigOptionList(
 		"rememberSelectedTabFallback", ConfigGuiTab.ALL).apply(ConfigOptionKeys.GENERAL_KEY);
 
-	// 收藏系统总开关：关闭后隐藏配置行与存档列表的收藏星。
-	public static final ConfigBoolean FAVORITE_SYSTEM = new ConfigBoolean(
-		"favoriteSystem", true).apply(ConfigOptionKeys.GENERAL_KEY);
+	// 收藏系统总开关：关闭后隐藏配置行与存档列表的收藏星，可绑定快捷键。
+	public static final ConfigBooleanHotkeyed FAVORITE_SYSTEM = new ConfigBooleanHotkeyed(
+		"favoriteSystem", true, "", ConfigOptionKeys.TOGGLE_HOTKEY_SETTINGS).apply(ConfigOptionKeys.GENERAL_KEY);
 
 	// 收藏星样式：自绘星形 / 原版下界之星，同时作用于配置行与存档列表的收藏星。
 	public static final ConfigOptionList FAVORITE_STAR_STYLE = new ConfigOptionList(
 		"favoriteStarStyle", FavoriteStarStyle.STAR).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 收藏星尺寸（12 ~ 22 像素）。
+	public static final ConfigInteger FAVORITE_STAR_SIZE = new ConfigInteger(
+		"favoriteStarSize", TweakifyModConfig.DEFAULT_FAVORITE_STAR_SIZE,
+		TweakifyModConfig.MIN_FAVORITE_STAR_SIZE,
+		TweakifyModConfig.MAX_FAVORITE_STAR_SIZE, true).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 已收藏/未收藏星的颜色（仅文字星形样式生效）。
+	public static final ConfigString FAVORITE_STAR_COLOR = new ConfigString(
+		"favoriteStarColor", TweakifyModConfig.DEFAULT_FAVORITE_STAR_COLOR).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	public static final ConfigString FAVORITE_EMPTY_STAR_COLOR = new ConfigString(
+		"favoriteEmptyStarColor", TweakifyModConfig.DEFAULT_FAVORITE_EMPTY_STAR_COLOR).apply(ConfigOptionKeys.GENERAL_KEY);
 
 	// 显示配置行收藏星标：关闭后只隐藏配置行上的星标，存档列表星标常显。
 	public static final ConfigBoolean FAVORITE_SHOW_STARS = new ConfigBoolean(
@@ -54,6 +68,14 @@ public final class GeneralConfigOptions {
 	public static final ConfigBoolean FAVORITE_PIN = new ConfigBoolean(
 		"favoritePin", true).apply(ConfigOptionKeys.GENERAL_KEY);
 
+	// 来源跳转：收藏标签内点击配置名称跳回原标签并定位。
+	public static final ConfigBoolean FAVORITE_SOURCE_JUMP = new ConfigBoolean(
+		"favoriteSourceJump", true).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 存档列表收藏：关闭后隐藏存档行星标、取消置顶与删除保护。
+	public static final ConfigBoolean FAVORITE_WORLDS = new ConfigBoolean(
+		"favoriteWorlds", true).apply(ConfigOptionKeys.GENERAL_KEY);
+
 	// 收藏页搜索全部配置：收藏标签输入关键词时搜索所有配置项，已收藏项优先。
 	public static final ConfigBoolean FAVORITE_GLOBAL_SEARCH = new ConfigBoolean(
 		"favoriteGlobalSearch", true).apply(ConfigOptionKeys.GENERAL_KEY);
@@ -64,6 +86,10 @@ public final class GeneralConfigOptions {
 
 	public static final ConfigHotkey OPEN_CONFIG_GUI = new ConfigHotkey(
 		"openConfigGui", "G,C", ConfigOptionKeys.OPEN_CONFIG_GUI_SETTINGS).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 直接打开「收藏」标签的快捷键。
+	public static final ConfigHotkey OPEN_FAVORITES_GUI = new ConfigHotkey(
+		"openFavoritesGui", "", ConfigOptionKeys.OPEN_CONFIG_GUI_SETTINGS).apply(ConfigOptionKeys.GENERAL_KEY);
 
 	// 滚动列表记忆：关闭界面时记住滚动位置，下次打开回到该位置。
 	public static final ConfigBoolean SCROLL_LIST_MEMORY = new ConfigBoolean(

@@ -44,7 +44,7 @@ public abstract class WorldListEntryFavoriteMixin {
 	// 收藏的存档不可删除：删除按钮已置灰，这里再拦截直接调用删除的其它路径。
 	@Inject(method = "deleteWorld", at = @At("HEAD"), cancellable = true)
 	private void tweakify$blockFavoriteDeletion(CallbackInfo ci) {
-		if (FavoriteStarRenderer.isEnabled()
+		if (FavoriteStarRenderer.worldFavoritesEnabled()
 			&& FavoritesStorage.isWorldFavorite(this.getLevelSummary().getLevelId())) {
 			ci.cancel();
 		}
@@ -54,7 +54,7 @@ public abstract class WorldListEntryFavoriteMixin {
 	// 绕过 deleteWorld 入口；收藏存档在这里再拦一次，保证不会被物理删除。
 	@Inject(method = "doDeleteWorld", at = @At("HEAD"), cancellable = true)
 	private void tweakify$blockFavoriteDeletionHard(CallbackInfo ci) {
-		if (FavoriteStarRenderer.isEnabled()
+		if (FavoriteStarRenderer.worldFavoritesEnabled()
 			&& FavoritesStorage.isWorldFavorite(this.getLevelSummary().getLevelId())) {
 			ci.cancel();
 		}
@@ -63,7 +63,7 @@ public abstract class WorldListEntryFavoriteMixin {
 	// 上传世界（Realms）列表不提供收藏星，避免与“单人存档”语义混淆。
 	@Unique
 	private boolean tweakify$showsFavoriteStar() {
-		return FavoriteStarRenderer.isEnabled()
+		return FavoriteStarRenderer.worldFavoritesEnabled()
 			&& ((WorldSelectionListAccessor) (Object) this.list).tweakify$entryType()
 				== WorldSelectionList.EntryType.SINGLEPLAYER;
 	}
