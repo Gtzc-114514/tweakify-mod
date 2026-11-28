@@ -887,6 +887,37 @@ v1.0.2 之后累积的 CI 改动在本次发布首次真实生效，版本一致
 > 同时已用 `gh release edit v1.2.7.1 --notes-file docs/release-notes/v1.2.7.1.md` 同步 1.2.7.1 的
 > 降级提示与模型层级说明。
 
+## 验证记录：v1.2.8 发布
+
+本次为功能版本（卸载实体、计分板/字幕背景、教学提示、多人游戏警告与复述热键开关）；`release.yml` 无改动：
+
+| 项 | 值 |
+| --- | --- |
+| Run ID | `46169512050` |
+| 对应提交 | `125fad3`（`v1.2.8` 标签提交；含 1.2.8 版本号、notes、README、版本索引） |
+| 触发 | push tag `v1.2.8` |
+| 结论 | **success**，job 耗时 1 分 20 秒 |
+| 步骤结果 | `release.yml` 定义的 **11 个步骤全部通过**（CI 界面 16 行均通过） |
+
+关键验证点：
+
+| 步骤 | 验证内容 | 结果 |
+| --- | --- | --- |
+| `resolve mod version` | 从 `gradle.properties` 解析出 `1.2.8` | ✅ |
+| `verify tag matches mod version` | 标签 `v1.2.8` 去前缀后与版本 `1.2.8` 一致 | ✅ |
+| `verify jar mod version` | jar 内 `fabric.mod.json` 的 `1.2.8` 与版本一致 | ✅ |
+| `resolve release notes` | 找到非空的 `docs/release-notes/v1.2.8.md`，`body_path` 生效 | ✅ |
+| `create GitHub Release` | Release 已创建（非 draft / 非 prerelease），正文以手写标题 `## Tweakify Mod 1.2.8` 开头并含 compare 链接 | ✅ |
+
+产物：`tweakify-mod-1.2.8.jar`（1,225,754 字节）、`tweakify-mod-1.2.8-sources.jar`（936,742 字节）。
+
+同时 main 分支 push 触发的 `build.yml`（run `46169507511`，build 1 分 16 秒、Windows compile 59 秒）
+同为 success。
+
+> 备注：本次新增卸载实体的 5 个服务端 GameTest（总数 11），release 的 `build` 步骤包含 GameTest，
+> 与 979 项单测、2 项 loaderTest 一并通过；本地构建 jar 体积（1,231,589 字节）与 CI 产物差异属打包
+> 时间戳差异，不影响版本校验。Release 正文由 `docs/release-notes/v1.2.8.md` 提供。
+
 ## 已知但决定不改的点
 
 | # | 位置 | 内容 | 不修理由 |
