@@ -918,6 +918,36 @@ v1.0.2 之后累积的 CI 改动在本次发布首次真实生效，版本一致
 > 与 979 项单测、2 项 loaderTest 一并通过；本地构建 jar 体积（1,231,589 字节）与 CI 产物差异属打包
 > 时间戳差异，不影响版本校验。Release 正文由 `docs/release-notes/v1.2.8.md` 提供。
 
+## 验证记录：v1.2.9 发布
+
+本次为功能版本（收藏系统补齐、宠物伤害与骨粉扩展、提示弹窗开关）；`release.yml` 无改动：
+
+| 项 | 值 |
+| --- | --- |
+| Run ID | `46180575921` |
+| 对应提交 | `9d04c6b`（`v1.2.9` 标签提交；含 1.2.9 版本号、notes、README、版本索引） |
+| 触发 | push tag `v1.2.9` |
+| 结论 | **success**，job 耗时 1 分 22 秒（run 1 分 25 秒） |
+| 步骤结果 | `release.yml` 定义的 **11 个步骤全部通过**（CI 界面 16 行均通过） |
+
+关键验证点：
+
+| 步骤 | 验证内容 | 结果 |
+| --- | --- | --- |
+| `resolve mod version` | 从 `gradle.properties` 解析出 `1.2.9` | ✅ |
+| `verify tag matches mod version` | 标签 `v1.2.9` 去前缀后与版本 `1.2.9` 一致 | ✅ |
+| `verify jar mod version` | jar 内 `fabric.mod.json` 的 `1.2.9` 与版本一致 | ✅ |
+| `resolve release notes` | 找到非空的 `docs/release-notes/v1.2.9.md`，`body_path` 生效 | ✅ |
+| `create GitHub Release` | Release 已创建（非 draft / 非 prerelease），正文以手写标题 `## Tweakify Mod 1.2.9` 开头并含 compare 链接 | ✅ |
+
+产物：`tweakify-mod-1.2.9.jar`（1,253,179 字节）、`tweakify-mod-1.2.9-sources.jar`（959,810 字节）。
+
+同时 main 分支 push 触发的 `build.yml`（run `46180570847`，build 1 分 13 秒）同为 success。
+
+> 备注：本次包含收藏星尺寸/颜色与三种样式、来源跳转按实际显示列表定位、收藏子项展开、
+> 收藏页快捷键、存档列表收藏开关，以及宠物/骨粉/提示弹窗改动；本地 `gradlew build` 成功
+>（单元测试 993 项、loaderTest 2 项、GameTest 11 个）。Release 正文由 `docs/release-notes/v1.2.9.md` 提供。
+
 ## 已知但决定不改的点
 
 | # | 位置 | 内容 | 不修理由 |
