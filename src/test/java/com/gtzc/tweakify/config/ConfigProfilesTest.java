@@ -77,6 +77,27 @@ class ConfigProfilesTest {
 			"迁移写入的键必须在字段名里，applyFrom 才会复制它");
 	}
 
+	// v6 之前保存的档案用自建姿态代码，读取时要映射到基岩版官方姿势。
+	@Test
+	void readMigratesLegacyPosePresetProfile() throws IOException {
+		Path path = profilesPath();
+		Files.writeString(path, """
+			{
+			  "OldPose": {
+			    "configVersion": 5,
+			    "armorStandPosePresets": ["sitting", "waving"]
+			  }
+			}
+			""");
+
+		ConfigProfiles.ReadResult read = ConfigProfiles.read(path, "OldPose");
+
+		assertTrue(read.ok());
+		assertEquals(List.of("salute"), read.profile().config().functions.armorStandPosePresets);
+		assertTrue(read.profile().fieldNames().contains("armorStandPosePresets"),
+			"迁移后的预设列表必须在字段名里，applyFrom 才会复制它");
+	}
+
 	@Test
 	void saveOverwritesExistingProfile() {
 		Path path = profilesPath();

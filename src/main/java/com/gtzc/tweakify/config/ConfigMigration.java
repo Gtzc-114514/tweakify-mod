@@ -5,7 +5,9 @@ import com.google.gson.JsonObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * 配置迁移与旧键清洗：从原始 JSON 读取已移除/改名的旧键，写入当前配置字段，
@@ -115,6 +117,64 @@ final class ConfigMigration {
 		LOGGER.info("Enabling betterArmorStands for configs older than version 5");
 		config.functions.betterArmorStands = true;
 		return true;
+	}
+
+	// 版本 6：姿态预设代码对齐基岩版官方 13 姿势。
+	// 旧代码映射到最接近的官方姿势（waving→salute、bowing→solemn、thinking→athena、cheering→honor），
+	// 旧坐姿没有对应姿势，迁移时移除；列表全部由旧代码组成且全部被移除时回落到默认列表，
+	// 避免升级后功能静默失效。用户主动清空的列表保持不变。
+	static boolean migrateArmorStandPosePresets(TweakifyModConfig config, JsonObject root, int loadedVersion) {
+		if (loadedVersion >= 6 || !root.has(TweakifyModConfig.ARMOR_STAND_POSE_PRESETS_FIELD)) {
+			return false;
+		}
+		List<String> current = config.functions.armorStandPosePresets;
+		if (current.isEmpty()) {
+			return false;
+		}
+		List<String> mapped = mapLegacyArmorStandPoseCodes(current);
+		if (mapped.equals(current)) {
+			return false;
+		}
+		if (mapped.isEmpty()) {
+			mapped = TweakifyModConfig.defaultArmorStandPosePresets();
+		}
+		LOGGER.info("Migrating armor stand pose presets: {} -> {}", current, mapped);
+		config.setStringList(TweakifyModConfig.ARMOR_STAND_POSE_PRESETS_FIELD, mapped);
+		return true;
+	}
+
+	// 旧代码 → 基岩版官方姿势；新代码与未知代码原样保留，顺序不变，去重；可省略 minecraft: 前缀。
+	static List<String> mapLegacyArmorStandPoseCodes(List<String> codes) {
+		List<String> mapped = new ArrayList<>();
+		if (codes == null) {
+			return mapped;
+		}
+		for (String raw : codes) {
+			if (raw == null) {
+				continue;
+			}
+			String code = raw.trim();
+			if (code.isEmpty()) {
+				continue;
+			}
+			String normalized = code.toLowerCase(Locale.ROOT);
+			if (normalized.startsWith("minecraft:")) {
+				normalized = normalized.substring("minecraft:".length());
+			}
+			String replacement = switch (normalized) {
+				case "waving" -> TweakifyModConfig.ARMOR_STAND_POSE_SALUTE;
+				case "bowing" -> TweakifyModConfig.ARMOR_STAND_POSE_SOLEMN;
+				case "thinking" -> TweakifyModConfig.ARMOR_STAND_POSE_ATHENA;
+				case "cheering" -> TweakifyModConfig.ARMOR_STAND_POSE_HONOR;
+				case "sitting" -> "";
+				default -> code;
+			};
+			if (replacement.isEmpty() || mapped.contains(replacement)) {
+				continue;
+			}
+			mapped.add(replacement);
+		}
+		return mapped;
 	}
 
 	// 旧配置文件缺少物品列表键时补回默认值。

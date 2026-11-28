@@ -1992,7 +1992,7 @@
   "tweakify-mod.config.general.comment.armorStandPosesRedstone": "Un front montant redstone fait passer le porte-armure à la pose prédéfinie suivante ; une alimentation continue ne répète pas le changement.",
   "tweakify-mod.config.lists.name.armorStandPosePresets": "Liste des poses prédéfinies",
   "tweakify-mod.config.lists.prettyName.armorStandPosePresets": "Liste des poses prédéfinies",
-  "tweakify-mod.config.lists.comment.armorStandPosePresets": "Codes de pose participant au cycle, appliqués dans l'ordre intégré : default / sitting / waving / bowing / thinking / cheering ; les codes inconnus sont ignorés et une liste vide désactive le cycle.",
+  "tweakify-mod.config.lists.comment.armorStandPosePresets": "Codes de pose participant au cycle (13 poses intégrées de Bedrock), appliqués dans l'ordre intégré : default / no_pose / solemn / athena / brandish / honor / entertain / salute / riposte / zombie / cancan_a / cancan_b / hero ; les codes inconnus sont ignorés, le préfixe minecraft: peut être omis et une liste vide désactive le cycle.",
   "tweakify-mod.command.label.nbtAutocomplete": "Autocomplétion NBT",
   "tweakify-mod.command.label.betterArmorStands": "Meilleures porte-armures"
 }

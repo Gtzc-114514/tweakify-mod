@@ -170,6 +170,10 @@ public final class ConfigProfiles {
 				// 迁移写入的键在档案里原本不存在：补进字段名，否则 applyFrom 会跳过它。
 				fieldNames.add(TweakifyModConfig.BETTER_ARMOR_STANDS_FIELD);
 			}
+			// 旧档案里的姿态预设代码同样要对齐基岩版官方姿势。
+			if (ConfigMigration.migrateArmorStandPosePresets(config, json, loadedVersion)) {
+				fieldNames.add(TweakifyModConfig.ARMOR_STAND_POSE_PRESETS_FIELD);
+			}
 			return new ReadResult(new Loaded(config, Set.copyOf(fieldNames)), Result.OK);
 		} catch (RuntimeException e) {
 			// 单份档案损坏只影响这一份，不能连带其它档案一起失效。

@@ -1992,7 +1992,7 @@
   "tweakify-mod.config.general.comment.armorStandPosesRedstone": "A redstone rising edge cycles the armor stand to the next preset pose; continuous power does not repeat the switch.",
   "tweakify-mod.config.lists.name.armorStandPosePresets": "Pose Preset List",
   "tweakify-mod.config.lists.prettyName.armorStandPosePresets": "Pose Preset List",
-  "tweakify-mod.config.lists.comment.armorStandPosePresets": "Pose codes that take part in the cycle, applied in built-in order: default / sitting / waving / bowing / thinking / cheering; unknown codes are ignored and an empty list disables cycling.",
+  "tweakify-mod.config.lists.comment.armorStandPosePresets": "Pose codes that take part in the cycle (Bedrock's 13 built-in poses), applied in built-in order: default / no_pose / solemn / athena / brandish / honor / entertain / salute / riposte / zombie / cancan_a / cancan_b / hero; unknown codes are ignored, the minecraft: prefix may be omitted, and an empty list disables cycling.",
   "tweakify-mod.command.label.nbtAutocomplete": "NBT Autocomplete",
   "tweakify-mod.command.label.betterArmorStands": "Better Armor Stands"
 }

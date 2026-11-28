@@ -1992,7 +1992,7 @@
   "tweakify-mod.config.general.comment.armorStandPosesRedstone": "红石脉冲的上升沿让盔甲架循环到下一个预设姿态；持续通电不会反复切换。",
   "tweakify-mod.config.lists.name.armorStandPosePresets": "姿态预设列表",
   "tweakify-mod.config.lists.prettyName.armorStandPosePresets": "姿态预设列表",
-  "tweakify-mod.config.lists.comment.armorStandPosePresets": "参与循环的姿态代码，按内置顺序生效：default / sitting / waving / bowing / thinking / cheering；未知代码忽略，空列表则不循环。",
+  "tweakify-mod.config.lists.comment.armorStandPosePresets": "参与循环的姿态代码（基岩版官方 13 姿势），按内置顺序生效：default / no_pose / solemn / athena / brandish / honor / entertain / salute / riposte / zombie / cancan_a / cancan_b / hero；未知代码忽略，可省略 minecraft: 前缀，空列表则不循环。",
   "tweakify-mod.command.label.nbtAutocomplete": "NBT 自动补全",
   "tweakify-mod.command.label.betterArmorStands": "更好的盔甲架"
 }

@@ -655,18 +655,69 @@ class TweakifyModConfigTest {
 			Path path = configPath();
 			Files.writeString(path, """
 				{
-				  "configVersion": 5,
-				  "armorStandPosePresets": ["default", "sitting", "waving"]
+				  "configVersion": 6,
+				  "armorStandPosePresets": ["default", "salute", "honor"]
 				}
 				""");
 
 			TweakifyModConfig config = TweakifyModConfig.load(path);
 
-			assertEquals(List.of("default", "sitting", "waving"), config.functions.armorStandPosePresets);
+			assertEquals(List.of("default", "salute", "honor"), config.functions.armorStandPosePresets);
 			assertTrue(Files.readString(path).contains("\"default\""), "写盘后仍是裸代码");
 			// 再读一次：确认不会被第二次加载清洗。
-			assertEquals(List.of("default", "sitting", "waving"),
+			assertEquals(List.of("default", "salute", "honor"),
 				TweakifyModConfig.load(path).functions.armorStandPosePresets);
+		}
+
+		// v5 的自建姿态代码映射到基岩版官方 13 姿势；没有对应姿势的坐姿被移除。
+		@Test
+		void loadMigratesLegacyArmorStandPosePresets() throws IOException {
+			Path path = configPath();
+			Files.writeString(path, """
+				{
+				  "configVersion": 5,
+				  "armorStandPosePresets": ["default", "sitting", "waving", "bowing", "thinking", "cheering"]
+				}
+				""");
+
+			TweakifyModConfig config = TweakifyModConfig.load(path);
+
+			assertEquals(List.of("default", "salute", "solemn", "athena", "honor"),
+				config.functions.armorStandPosePresets);
+			assertEquals(TweakifyModConfig.CURRENT_CONFIG_VERSION, config.configVersion);
+		}
+
+		// 只选了旧坐姿：迁移后为空会回落到默认列表，避免升级后姿态功能静默失效。
+		@Test
+		void loadFallsBackToDefaultPosePresetsWhenAllLegacyCodesAreDropped() throws IOException {
+			Path path = configPath();
+			Files.writeString(path, """
+				{
+				  "configVersion": 5,
+				  "armorStandPosePresets": ["sitting"]
+				}
+				""");
+
+			TweakifyModConfig config = TweakifyModConfig.load(path);
+
+			assertEquals(TweakifyModConfig.defaultArmorStandPosePresets(),
+				config.functions.armorStandPosePresets);
+		}
+
+		// 用户主动清空的列表保持不变：迁移不能把功能重新打开。
+		@Test
+		void loadKeepsEmptyPosePresetList() throws IOException {
+			Path path = configPath();
+			Files.writeString(path, """
+				{
+				  "configVersion": 5,
+				  "armorStandPosePresets": []
+				}
+				""");
+
+			TweakifyModConfig config = TweakifyModConfig.load(path);
+
+			assertTrue(config.functions.armorStandPosePresets.isEmpty());
 		}
 	}
 

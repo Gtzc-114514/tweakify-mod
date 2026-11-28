@@ -1992,7 +1992,7 @@
   "tweakify-mod.config.general.comment.armorStandPosesRedstone": "Передний фронт редстоун-сигнала переключает стойку на следующую заданную позу; постоянное питание не повторяет переключение.",
   "tweakify-mod.config.lists.name.armorStandPosePresets": "Список заданных поз",
   "tweakify-mod.config.lists.prettyName.armorStandPosePresets": "Список заданных поз",
-  "tweakify-mod.config.lists.comment.armorStandPosePresets": "Коды поз, участвующих в цикле, применяются во встроенном порядке: default / sitting / waving / bowing / thinking / cheering; неизвестные коды игнорируются, пустой список отключает цикл.",
+  "tweakify-mod.config.lists.comment.armorStandPosePresets": "Коды поз, участвующих в цикле (13 встроенных поз Bedrock), применяются во встроенном порядке: default / no_pose / solemn / athena / brandish / honor / entertain / salute / riposte / zombie / cancan_a / cancan_b / hero; неизвестные коды игнорируются, префикс minecraft: можно опустить, пустой список отключает цикл.",
   "tweakify-mod.command.label.nbtAutocomplete": "Автодополнение NBT",
   "tweakify-mod.command.label.betterArmorStands": "Улучшенные стойки для брони"
 }

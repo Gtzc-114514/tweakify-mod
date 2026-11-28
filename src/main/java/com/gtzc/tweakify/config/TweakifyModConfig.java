@@ -82,7 +82,8 @@ public class TweakifyModConfig {
 	// 配置文件版本：字段语义发生变化时递增，并在 load() 里按旧版本做迁移。
 	// 版本 4：定位栏单名单+模式改为 included/excluded 双名单，描边粗细改为四档代码。
 	// 版本 5：盔甲架手臂并入「更好的盔甲架」父开关，旧配置自动启用父开关。
-	public static final int CURRENT_CONFIG_VERSION = 5;
+	// 版本 6：姿态预设代码对齐基岩版官方 13 姿势，旧代码按映射表迁移。
+	public static final int CURRENT_CONFIG_VERSION = 6;
 
 	// 同步保存等待写盘完成的最长时间：超时后任务仍会按队列顺序继续执行，不会取消。
 	private static final long SAVE_TIMEOUT_MILLIS = 2000L;
@@ -744,16 +745,27 @@ public class TweakifyModConfig {
 	public static final int MAX_FAST_SCROLL_MULTIPLIER = 10;
 	public static final int DEFAULT_FAST_SCROLL_MULTIPLIER = 4;
 
-	// 盔甲架姿态预设：代码顺序即循环顺序；配置列表按代码过滤后沿用此顺序。
+	// 盔甲架姿态预设（基岩版官方 13 姿势）：代码顺序即循环顺序；配置列表按代码过滤后沿用此顺序。
+	// 角度取自基岩版资源包 armor_stand.animation.json（Mojang/bedrock-samples），与 Java 的 Rotations 一一对应。
 	public static final String ARMOR_STAND_POSE_DEFAULT = "default";
-	public static final String ARMOR_STAND_POSE_SITTING = "sitting";
-	public static final String ARMOR_STAND_POSE_WAVING = "waving";
-	public static final String ARMOR_STAND_POSE_BOWING = "bowing";
-	public static final String ARMOR_STAND_POSE_THINKING = "thinking";
-	public static final String ARMOR_STAND_POSE_CHEERING = "cheering";
+	public static final String ARMOR_STAND_POSE_NO_POSE = "no_pose";
+	public static final String ARMOR_STAND_POSE_SOLEMN = "solemn";
+	public static final String ARMOR_STAND_POSE_ATHENA = "athena";
+	public static final String ARMOR_STAND_POSE_BRANDISH = "brandish";
+	public static final String ARMOR_STAND_POSE_HONOR = "honor";
+	public static final String ARMOR_STAND_POSE_ENTERTAIN = "entertain";
+	public static final String ARMOR_STAND_POSE_SALUTE = "salute";
+	public static final String ARMOR_STAND_POSE_RIPOSTE = "riposte";
+	public static final String ARMOR_STAND_POSE_ZOMBIE = "zombie";
+	public static final String ARMOR_STAND_POSE_CANCAN_A = "cancan_a";
+	public static final String ARMOR_STAND_POSE_CANCAN_B = "cancan_b";
+	public static final String ARMOR_STAND_POSE_HERO = "hero";
 	public static final List<String> SUPPORTED_ARMOR_STAND_POSE_PRESETS = List.of(
-		ARMOR_STAND_POSE_DEFAULT, ARMOR_STAND_POSE_SITTING, ARMOR_STAND_POSE_WAVING,
-		ARMOR_STAND_POSE_BOWING, ARMOR_STAND_POSE_THINKING, ARMOR_STAND_POSE_CHEERING);
+		ARMOR_STAND_POSE_DEFAULT, ARMOR_STAND_POSE_NO_POSE, ARMOR_STAND_POSE_SOLEMN,
+		ARMOR_STAND_POSE_ATHENA, ARMOR_STAND_POSE_BRANDISH, ARMOR_STAND_POSE_HONOR,
+		ARMOR_STAND_POSE_ENTERTAIN, ARMOR_STAND_POSE_SALUTE, ARMOR_STAND_POSE_RIPOSTE,
+		ARMOR_STAND_POSE_ZOMBIE, ARMOR_STAND_POSE_CANCAN_A, ARMOR_STAND_POSE_CANCAN_B,
+		ARMOR_STAND_POSE_HERO);
 
 	// 盔甲架姿态预设的默认循环列表（与完整预设表一致）。
 	public static List<String> defaultArmorStandPosePresets() {
@@ -915,6 +927,7 @@ public class TweakifyModConfig {
 					| ConfigMigration.migrateLegacyFeatureKeys(config, root)
 					| ConfigMigration.migrateLocatorHeadOptions(config, root)
 					| ConfigMigration.migrateArmorStandGroup(config, root, loadedVersion)
+					| ConfigMigration.migrateArmorStandPosePresets(config, root, loadedVersion)
 					| ConfigMigration.applyMissingListDefaults(config, root);
 				// 字段级校验：表驱动，新增数值/枚举字段未登记校验器时类加载期就失败。
 				corrected |= config.sanitizeAllFields();

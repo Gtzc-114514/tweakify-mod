@@ -89,7 +89,7 @@ class CrossFeatureStateMachineTest {
 	// 同一 tick 内的潜行右键与红石上升沿各循环一次；持续通电不再切换。
 	@Test
 	void armorStandSneakCycleAndRedstoneEdgeAdvanceOnceEachInSameTick() {
-		List<ArmorStandPose> presets = ArmorStandPoses.resolve(List.of("default", "sitting", "waving"));
+		List<ArmorStandPose> presets = ArmorStandPoses.resolve(List.of("default", "salute", "honor"));
 		ArmorStandRedstoneTrigger trigger = new ArmorStandRedstoneTrigger();
 		ArmorStandPose pose = presets.get(0);
 

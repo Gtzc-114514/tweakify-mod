@@ -205,7 +205,7 @@
 | `betterArmorStands` 更好的盔甲架 | 盔甲架姿态与手臂的总开关；关闭时下面的子项全部不生效。姿态与红石判定在集成服务端执行，仅单人/局域网生效 | 布尔值 | 关 |
 | `armorStandPoses` 盔甲架姿态 | 空手潜行右键盔甲架时循环到下一个预设姿态（参考基岩版）；潜行+空手时不再取下装备（取下请松开潜行），其余右键操作保持原版 | 布尔值 | 开 |
 | `armorStandPosesRedstone` 红石驱动姿态 | 红石脉冲的上升沿让盔甲架循环到下一个预设姿态；持续通电不会反复切换，区块重载后首次观测也不会误切 | 布尔值 | 开 |
-| `armorStandPosePresets` 姿态预设列表 | 参与循环的姿态代码，按内置顺序生效：`default` / `sitting` / `waving` / `bowing` / `thinking` / `cheering`；未知代码忽略，可省略 `minecraft:` 前缀，空列表则不循环 | 字符串列表 | 全部预设 |
+| `armorStandPosePresets` 姿态预设列表 | 参与循环的姿态代码（基岩版官方 13 姿势），按内置顺序生效：`default` / `no_pose` / `solemn` / `athena` / `brandish` / `honor` / `entertain` / `salute` / `riposte` / `zombie` / `cancan_a` / `cancan_b` / `hero`；角度与基岩版官方动画一致；旧代码（sitting / waving / bowing / thinking / cheering）读取时自动迁移；未知代码忽略，可省略 `minecraft:` 前缀，空列表则不循环 | 字符串列表 | 全部预设 |
 | `armorStandArms` 盔甲架手臂 | 所有盔甲架默认显示手臂；单人/局域网下可直接把物品放上双手；远程服务器只影响本地渲染 | 布尔值 | 关 |
 | `armorStandArmsOnlyWithItems` 仅持物时显示 | 只给手中拿着物品的盔甲架强制显示手臂 | 布尔值 | 关 |
 | `armorStandArmsOnlySmall` 仅小型盔甲架 | 只对小型盔甲架强制显示手臂 | 布尔值 | 关 |
