@@ -19,10 +19,11 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * 更好的聊天框状态：消息接收时间、重复次数、发送者与左侧装饰宽度。
+ * 更好的聊天框状态：消息接收时间、重复次数、原始内容、发送者与左侧装饰宽度。
  *
- * <p>时间以 {@link IdentityHashMap} 挂在消息对象上：压缩替换消息时迁移到新对象，
- * 清空聊天时整体释放。发送者在 {@code ClientPacketListener} 收到聊天包时暂存，
+ * <p>每条消息只占一条状态记录（时间 + 次数 + 原始内容 + 发送者），
+ * 压缩替换消息时整体迁移到新对象，清空聊天时释放。
+ * 发送者在 {@code ClientPacketListener} 收到聊天包时暂存，
  * 由 {@code ChatComponent.addMessage} 写入对应消息。
  */
 public final class ChatBetterState {
@@ -32,10 +33,14 @@ public final class ChatBetterState {
 	private static final DateTimeFormatter FULL_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
 	private static final DateTimeFormatter SHORT_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
 
-	private static final Map<GuiMessage, Long> RECEIVED_AT = new IdentityHashMap<>();
-	private static final Map<GuiMessage, Integer> REPEATS = new IdentityHashMap<>();
-	private static final Map<GuiMessage, Component> BASE_CONTENT = new IdentityHashMap<>();
-	private static final Map<GuiMessage, UUID> SENDERS = new IdentityHashMap<>();
+	// 单条消息的全部附加状态：合并成一个记录，渲染每帧只查一次表。
+	private record MessageState(long receivedAt, int repeats, Component baseContent, UUID sender) {
+		MessageState withSender(UUID sender) {
+			return new MessageState(this.receivedAt, this.repeats, this.baseContent, sender);
+		}
+	}
+
+	private static final Map<GuiMessage, MessageState> STATES = new IdentityHashMap<>();
 
 	// 聊天包处理与消息入列在同一线程：包处理前暂存发送者，入列时取走。
 	private static UUID pendingSender;
@@ -59,13 +64,18 @@ public final class ChatBetterState {
 	}
 
 	public static void recordSender(GuiMessage message, UUID sender) {
-		if (sender != null) {
-			SENDERS.put(message, sender);
+		if (sender == null) {
+			return;
 		}
+		// 不依赖调用顺序：消息尚未记录时也补一条带发送者的状态。
+		STATES.compute(message, (key, state) -> state == null
+			? new MessageState(System.currentTimeMillis(), 1, message.content(), sender)
+			: state.withSender(sender));
 	}
 
 	public static UUID senderOf(GuiMessage message) {
-		return SENDERS.get(message);
+		MessageState state = STATES.get(message);
+		return state == null ? null : state.sender();
 	}
 
 	// 按发送者找到玩家皮肤；离线/未知玩家返回 null（不画头像）。
@@ -81,21 +91,24 @@ public final class ChatBetterState {
 		return info == null ? null : info.getSkin();
 	}
 
-	// ---- 时间戳 ----
+	// ---- 接收时间与原始内容 ----
 
 	public static void recordReceived(GuiMessage message) {
 		// 裁剪后残留的旧条目很少；超过上限时整体清空，避免长会话无界增长。
-		if (RECEIVED_AT.size() > 4096) {
+		if (STATES.size() > 4096) {
 			clear();
 		}
-		RECEIVED_AT.put(message, System.currentTimeMillis());
-		// 原始内容单独保存：压缩比较与新后缀都基于它，不会把 (Nx) 后缀当成消息本体。
-		BASE_CONTENT.putIfAbsent(message, message.content());
+		// 重复记录同一消息时保留原始内容、次数与发送者，只刷新接收时间（与原分表语义一致）。
+		MessageState previous = STATES.get(message);
+		STATES.put(message, new MessageState(System.currentTimeMillis(),
+			previous == null ? 1 : previous.repeats(),
+			previous == null ? message.content() : previous.baseContent(),
+			previous == null ? null : previous.sender()));
 	}
 
 	public static String timestampOf(GuiMessage message, boolean full) {
-		Long receivedAt = RECEIVED_AT.get(message);
-		return receivedAt == null ? null : formatTimestamp(receivedAt, full);
+		MessageState state = STATES.get(message);
+		return state == null ? null : formatTimestamp(state.receivedAt(), full);
 	}
 
 	// 纯格式化：epoch 毫秒 → [HH:mm:ss] / [HH:mm]。
@@ -112,12 +125,14 @@ public final class ChatBetterState {
 	// ---- 重复消息压缩 ----
 
 	public static int repeats(GuiMessage message) {
-		return REPEATS.getOrDefault(message, 1);
+		MessageState state = STATES.get(message);
+		return state == null ? 1 : state.repeats();
 	}
 
 	// 消息的原始内容（未附带重复次数后缀）。
 	public static Component baseContentOf(GuiMessage message) {
-		return BASE_CONTENT.getOrDefault(message, message.content());
+		MessageState state = STATES.get(message);
+		return state == null ? message.content() : state.baseContent();
 	}
 
 	// 压缩后的内容：始终基于原始内容重建，避免后缀层层累积。
@@ -128,18 +143,11 @@ public final class ChatBetterState {
 
 	// 消息被替换为压缩版本时迁移状态。
 	public static void migrate(GuiMessage from, GuiMessage to, int repeats) {
-		Long receivedAt = RECEIVED_AT.remove(from);
-		if (receivedAt != null) {
-			RECEIVED_AT.put(to, receivedAt);
+		MessageState state = STATES.remove(from);
+		if (state == null) {
+			state = new MessageState(System.currentTimeMillis(), 1, from.content(), null);
 		}
-		REPEATS.remove(from);
-		REPEATS.put(to, repeats);
-		Component base = BASE_CONTENT.remove(from);
-		BASE_CONTENT.put(to, base != null ? base : from.content());
-		UUID sender = SENDERS.remove(from);
-		if (sender != null) {
-			SENDERS.put(to, sender);
-		}
+		STATES.put(to, new MessageState(state.receivedAt(), repeats, state.baseContent(), state.sender()));
 	}
 
 	// ---- 装饰宽度 ----
@@ -179,10 +187,7 @@ public final class ChatBetterState {
 
 	// 清空聊天或断线时释放全部状态。
 	public static void clear() {
-		RECEIVED_AT.clear();
-		REPEATS.clear();
-		BASE_CONTENT.clear();
-		SENDERS.clear();
+		STATES.clear();
 		pendingSender = null;
 	}
 }

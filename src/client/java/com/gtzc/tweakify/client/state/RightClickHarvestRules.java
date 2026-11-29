@@ -92,7 +92,21 @@ public final class RightClickHarvestRules {
 	}
 
 	// 纯逻辑：范围收割的偏移表（不含中心）；十字只取四条正交方向。
+	// 形状固定，偏移表在类加载时预计算一次，热路径只返回不可变列表。
+	private static final List<BlockPos> CROSS_OFFSETS = buildOffsets(RadiusShape.CROSS);
+	private static final List<BlockPos> SQUARE_OFFSETS = buildOffsets(RadiusShape.SQUARE);
+	private static final List<BlockPos> DIAMOND_OFFSETS = buildOffsets(RadiusShape.DIAMOND);
+
 	static List<BlockPos> radiusOffsets(RadiusShape shape) {
+		return switch (shape) {
+			case CROSS -> CROSS_OFFSETS;
+			case SQUARE -> SQUARE_OFFSETS;
+			case DIAMOND -> DIAMOND_OFFSETS;
+			case NONE -> List.of();
+		};
+	}
+
+	private static List<BlockPos> buildOffsets(RadiusShape shape) {
 		int radius = switch (shape) {
 			case SQUARE, CROSS -> 1;
 			case DIAMOND -> 2;
@@ -113,7 +127,15 @@ public final class RightClickHarvestRules {
 				offsets.add(new BlockPos(x, 0, z));
 			}
 		}
-		return offsets;
+		return List.copyOf(offsets);
+	}
+
+	// 只处理可收割方块：对石头、泥土等普通右键直接放行，避免无谓的权限与配置检查。
+	private static boolean isHarvestTarget(BlockState state) {
+		Block block = state.getBlock();
+		return block instanceof CropBlock || block instanceof CocoaBlock
+			|| block instanceof NetherWartBlock || block instanceof SugarCaneBlock
+			|| block instanceof CactusBlock;
 	}
 
 	// 服务端入口：返回 null 表示放行原版交互。
@@ -122,9 +144,12 @@ public final class RightClickHarvestRules {
 		if (player.isSpectator() || player.isCrouching() || hand != InteractionHand.MAIN_HAND) {
 			return null;
 		}
-		FunctionConfig functions = TweakifyMod.config().functions;
 		BlockPos pos = hit.getBlockPos();
 		BlockState state = level.getBlockState(pos);
+		if (!isHarvestTarget(state)) {
+			return null;
+		}
+		FunctionConfig functions = TweakifyMod.config().functions;
 		boolean hoeInUse = isHoe(stack);
 		boolean cocoa = state.getBlock() instanceof CocoaBlock;
 

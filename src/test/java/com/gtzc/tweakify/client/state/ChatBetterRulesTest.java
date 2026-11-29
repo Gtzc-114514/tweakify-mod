@@ -6,6 +6,8 @@ import net.minecraft.network.chat.Component;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.UUID;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -72,5 +74,35 @@ class ChatBetterRulesTest {
 		ChatBetterState.migrate(first, merged, 2);
 		assertEquals("hi", ChatBetterState.baseContentOf(merged).getString());
 		assertEquals("hi (3x)", ChatBetterState.compactedContent(merged, 3).getString());
+	}
+
+	@Test
+	void senderSurvivesStateMergeAndMigration() {
+		GuiMessage first = new GuiMessage(0, Component.literal("hi"), null,
+			GuiMessageSource.PLAYER, null);
+		UUID sender = UUID.fromString("00000000-0000-0000-0000-000000000001");
+		// 发送者先于接收时间记录也必须保留（合并状态表后不再依赖调用顺序）。
+		ChatBetterState.recordSender(first, sender);
+		ChatBetterState.recordReceived(first);
+		assertEquals(sender, ChatBetterState.senderOf(first));
+
+		GuiMessage merged = new GuiMessage(0, ChatBetterState.compactedContent(first, 2), null,
+			GuiMessageSource.PLAYER, null);
+		ChatBetterState.migrate(first, merged, 2);
+		assertEquals(sender, ChatBetterState.senderOf(merged), "压缩迁移后发送者应保留");
+		assertEquals("hi", ChatBetterState.baseContentOf(merged).getString());
+		assertEquals(2, ChatBetterState.repeats(merged));
+	}
+
+	@Test
+	void recordingSameMessageTwiceKeepsBaseAndRepeats() {
+		GuiMessage message = new GuiMessage(0, Component.literal("hi"), null,
+			GuiMessageSource.SYSTEM_SERVER, null);
+		ChatBetterState.recordReceived(message);
+		ChatBetterState.migrate(message, message, 2);
+		ChatBetterState.recordReceived(message);
+		assertEquals(2, ChatBetterState.repeats(message), "重复记录不应重置次数");
+		assertEquals("hi", ChatBetterState.baseContentOf(message).getString(),
+			"重复记录应保留原始内容");
 	}
 }

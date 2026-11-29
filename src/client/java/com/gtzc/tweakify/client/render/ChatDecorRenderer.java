@@ -14,7 +14,10 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.PlayerSkin;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * 更好的聊天框装饰渲染：在每条可见消息左侧绘制接收时间与玩家头像。
@@ -52,6 +55,8 @@ public final class ChatDecorRenderer {
 		boolean full = ChatBetterState.isFullFormat(functions.chatTimestampFormat);
 		int timestampWidth = functions.chatTimestamp
 			? font.width(ChatBetterState.sampleTimestamp(full)) : 0;
+		// 同一帧内同一发送者只查一次玩家列表与皮肤。
+		Map<UUID, PlayerSkin> skinCache = functions.chatHeads ? new HashMap<>() : Map.of();
 
 		graphics.pose().pushMatrix();
 		try {
@@ -77,7 +82,16 @@ public final class ChatDecorRenderer {
 					x += timestampWidth + 2;
 				}
 				if (functions.chatHeads) {
-					PlayerSkin skin = ChatBetterState.skinOf(ChatBetterState.senderOf(message));
+					UUID sender = ChatBetterState.senderOf(message);
+					PlayerSkin skin;
+					if (sender == null) {
+						skin = null;
+					} else if (skinCache.containsKey(sender)) {
+						skin = skinCache.get(sender);
+					} else {
+						skin = ChatBetterState.skinOf(sender);
+						skinCache.put(sender, skin);
+					}
 					if (skin != null) {
 						PlayerFaceExtractor.extractRenderState(graphics, skin, x, textTop,
 							ChatBetterState.HEAD_SIZE);
