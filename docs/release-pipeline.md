@@ -1044,6 +1044,37 @@ v1.0.2 之后累积的 CI 改动在本次发布首次真实生效，版本一致
 > 聊天状态合并与头像缓存、压缩刷新节流与原始文本缓存），行为不变。
 > 本地 `gradlew test` 与 `gradlew loaderTest` 全部通过。Release 正文由 `docs/release-notes/v1.3.0.1.md` 提供。
 
+## 验证记录：v1.3.0.2 发布
+
+本次为补丁版本（重复消息压缩的渲染兜底刷新修复）；`release.yml` 无改动：
+
+| 项 | 值 |
+| --- | --- |
+| Run ID | `46292703956` |
+| 对应提交 | `03f9b04`（`v1.3.0.2` 标签提交；含 1.3.0.2 版本号、notes、README、版本索引） |
+| 触发 | push tag `v1.3.0.2` |
+| 结论 | **success**，job 耗时 1 分 18 秒 |
+| 步骤结果 | `release.yml` 定义的 **11 个步骤全部通过** |
+
+关键验证点：
+
+| 步骤 | 验证内容 | 结果 |
+| --- | --- | --- |
+| `resolve mod version` | 从 `gradle.properties` 解析出 `1.3.0.2` | ✅ |
+| `verify tag matches mod version` | 标签 `v1.3.0.2` 去前缀后与版本 `1.3.0.2` 一致 | ✅ |
+| `verify jar mod version` | jar 内 `fabric.mod.json` 的 `1.3.0.2` 与版本一致 | ✅ |
+| `resolve release notes` | 找到非空的 `docs/release-notes/v1.3.0.2.md`，`body_path` 生效 | ✅ |
+| `create GitHub Release` | Release 已创建（非 draft / 非 prerelease），正文以手写标题 `## Tweakify Mod 1.3.0.2` 开头并含 compare 链接 | ✅ |
+
+产物：`tweakify-mod-1.3.0.2.jar`（1,328,257 字节）、`tweakify-mod-1.3.0.2-sources.jar`（1,007,594 字节）。
+
+同时 main 分支 push 触发的 `build.yml`（run `46292689711`，Windows compile 59 秒、build 1 分 24 秒）同为 success；
+修复提交 `7669f33` 的 build run `46292099248` 也已通过。
+
+> 备注：本补丁在 `ChatComponentDecorRenderMixin` 的渲染 HEAD（`require = 1`）里兜底消费
+> 压缩刷新请求，避免 `tick` 注入失效时重复消息次数不刷新；正常路径仅多一次布尔检查。
+> 探针统计不变（100/103/75/69）。本地 `gradlew test` 与 `gradlew loaderTest` 全部通过。
+
 ## 已知但决定不改的点
 
 | # | 位置 | 内容 | 不修理由 |
