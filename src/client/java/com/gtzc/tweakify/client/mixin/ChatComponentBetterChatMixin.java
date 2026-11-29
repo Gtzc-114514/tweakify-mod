@@ -46,6 +46,8 @@ public abstract class ChatComponentBetterChatMixin {
 	private static final AtomicBoolean TWEAKIFY$CHAT_DISPLAY_PROBE = new AtomicBoolean();
 	@Unique
 	private static final AtomicBoolean TWEAKIFY$CHAT_WRAP_PROBE = new AtomicBoolean();
+	@Unique
+	private static final AtomicBoolean TWEAKIFY$CHAT_REFRESH_PROBE = new AtomicBoolean();
 
 	@Shadow
 	@Final
@@ -61,9 +63,9 @@ public abstract class ChatComponentBetterChatMixin {
 			return;
 		}
 		GuiMessage last = this.allMessages.get(0);
-		// 与原始内容比较：最新一条可能已带 (Nx) 后缀，直接比 content 会让后续重复无法继续折叠。
+		// 与原始纯文本比较：最新一条可能已带 (Nx) 后缀，直接比 content 会让后续重复无法继续折叠。
 		if (last.source() != source
-			|| !ChatBetterState.baseContentOf(last).getString().equals(content.getString())) {
+			|| !ChatBetterState.baseTextOf(last).equals(content.getString())) {
 			return;
 		}
 		int count = ChatBetterState.repeats(last) + 1;
@@ -71,8 +73,18 @@ public abstract class ChatComponentBetterChatMixin {
 			last.signature(), last.source(), last.tag());
 		this.allMessages.set(0, merged);
 		ChatBetterState.migrate(last, merged, count);
-		((ChatComponentAccessor) this).tweakify$refreshTrimmedMessages();
+		// 不在这里直接全量重建显示行：高频重复（如命令方块刷屏）合并到下一 tick 统一刷新。
+		ChatBetterState.requestRefresh();
 		ci.cancel();
+	}
+
+	// 每 tick 最多重建一次显示行：压缩次数再多也不会反复全量重算。
+	@Inject(method = "tick", at = @At("HEAD"), require = 0)
+	private void tweakify$flushPendingRefresh(CallbackInfo ci) {
+		HookProbe.markOnce(TWEAKIFY$CHAT_REFRESH_PROBE, "chatCompactRefresh");
+		if (ChatBetterState.consumeRefreshRequest()) {
+			((ChatComponentAccessor) this).tweakify$refreshTrimmedMessages();
+		}
 	}
 
 	// 记录接收时间与发送者（发送者由 ClientPacketListener 在聊天包处理前暂存）。

@@ -105,4 +105,30 @@ class ChatBetterRulesTest {
 		assertEquals("hi", ChatBetterState.baseContentOf(message).getString(),
 			"重复记录应保留原始内容");
 	}
+
+	@Test
+	void baseTextTracksOriginalContent() {
+		GuiMessage message = new GuiMessage(0, Component.literal("hi"), null,
+			GuiMessageSource.SYSTEM_SERVER, null);
+		assertEquals("hi", ChatBetterState.baseTextOf(message), "未记录时应回退到当前内容");
+		ChatBetterState.recordReceived(message);
+		assertEquals("hi", ChatBetterState.baseTextOf(message));
+
+		GuiMessage merged = new GuiMessage(0, ChatBetterState.compactedContent(message, 2), null,
+			GuiMessageSource.SYSTEM_SERVER, null);
+		ChatBetterState.migrate(message, merged, 2);
+		assertEquals("hi", ChatBetterState.baseTextOf(merged), "压缩迁移后原始文本应保留");
+	}
+
+	@Test
+	void refreshRequestIsConsumedOnce() {
+		assertFalse(ChatBetterState.consumeRefreshRequest());
+		ChatBetterState.requestRefresh();
+		assertTrue(ChatBetterState.consumeRefreshRequest());
+		assertFalse(ChatBetterState.consumeRefreshRequest(), "一次请求只重建一次");
+
+		ChatBetterState.requestRefresh();
+		ChatBetterState.clear();
+		assertFalse(ChatBetterState.consumeRefreshRequest(), "清空聊天应丢弃待刷新标记");
+	}
 }

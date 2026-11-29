@@ -34,9 +34,10 @@ public final class ChatBetterState {
 	private static final DateTimeFormatter SHORT_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
 
 	// 单条消息的全部附加状态：合并成一个记录，渲染每帧只查一次表。
-	private record MessageState(long receivedAt, int repeats, Component baseContent, UUID sender) {
+	// baseText 缓存原始纯文本：压缩比较高频执行，避免反复拼接 Component 字符串。
+	private record MessageState(long receivedAt, int repeats, Component baseContent, String baseText, UUID sender) {
 		MessageState withSender(UUID sender) {
-			return new MessageState(this.receivedAt, this.repeats, this.baseContent, sender);
+			return new MessageState(this.receivedAt, this.repeats, this.baseContent, this.baseText, sender);
 		}
 	}
 
@@ -44,6 +45,9 @@ public final class ChatBetterState {
 
 	// 聊天包处理与消息入列在同一线程：包处理前暂存发送者，入列时取走。
 	private static UUID pendingSender;
+
+	// 压缩后待重建显示行：高频重复时合并到下一 tick 统一重建，避免每条重复都全量重算。
+	private static boolean refreshPending;
 
 	// 左侧装饰列宽度：渲染入口每帧写入，文本右移注入点读取。
 	private static volatile int decorWidth;
@@ -69,7 +73,8 @@ public final class ChatBetterState {
 		}
 		// 不依赖调用顺序：消息尚未记录时也补一条带发送者的状态。
 		STATES.compute(message, (key, state) -> state == null
-			? new MessageState(System.currentTimeMillis(), 1, message.content(), sender)
+			? new MessageState(System.currentTimeMillis(), 1, message.content(),
+				message.content().getString(), sender)
 			: state.withSender(sender));
 	}
 
@@ -103,6 +108,7 @@ public final class ChatBetterState {
 		STATES.put(message, new MessageState(System.currentTimeMillis(),
 			previous == null ? 1 : previous.repeats(),
 			previous == null ? message.content() : previous.baseContent(),
+			previous == null ? message.content().getString() : previous.baseText(),
 			previous == null ? null : previous.sender()));
 	}
 
@@ -135,6 +141,12 @@ public final class ChatBetterState {
 		return state == null ? message.content() : state.baseContent();
 	}
 
+	// 消息的原始纯文本：压缩比较使用，避免反复拼接。
+	public static String baseTextOf(GuiMessage message) {
+		MessageState state = STATES.get(message);
+		return state == null ? message.content().getString() : state.baseText();
+	}
+
 	// 压缩后的内容：始终基于原始内容重建，避免后缀层层累积。
 	public static Component compactedContent(GuiMessage last, int count) {
 		return baseContentOf(last).copy()
@@ -145,9 +157,24 @@ public final class ChatBetterState {
 	public static void migrate(GuiMessage from, GuiMessage to, int repeats) {
 		MessageState state = STATES.remove(from);
 		if (state == null) {
-			state = new MessageState(System.currentTimeMillis(), 1, from.content(), null);
+			state = new MessageState(System.currentTimeMillis(), 1, from.content(),
+				from.content().getString(), null);
 		}
-		STATES.put(to, new MessageState(state.receivedAt(), repeats, state.baseContent(), state.sender()));
+		STATES.put(to, new MessageState(state.receivedAt(), repeats, state.baseContent(),
+			state.baseText(), state.sender()));
+	}
+
+	// ---- 显示行重建请求 ----
+
+	// 压缩替换消息后标记重建，由 ChatComponent.tick 每 tick 最多刷新一次。
+	public static void requestRefresh() {
+		refreshPending = true;
+	}
+
+	public static boolean consumeRefreshRequest() {
+		boolean pending = refreshPending;
+		refreshPending = false;
+		return pending;
 	}
 
 	// ---- 装饰宽度 ----
@@ -189,5 +216,6 @@ public final class ChatBetterState {
 	public static void clear() {
 		STATES.clear();
 		pendingSender = null;
+		refreshPending = false;
 	}
 }
