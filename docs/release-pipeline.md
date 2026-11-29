@@ -979,6 +979,40 @@ v1.0.2 之后累积的 CI 改动在本次发布首次真实生效，版本一致
 > 并同步 OptionList 默认项与 `fromCode` 回退；已保存该字段的配置保持原值，不覆盖用户选择。
 > 本地 `gradlew build` 成功（单元测试 993 项、loaderTest 2 项、GameTest 11 个）。
 
+## 验证记录：v1.3.0 发布
+
+本次为功能版本（右键收割、更好的条目选择器、更好的指令了解、更好的聊天框与聊天子设置迁移）；
+`release.yml` 无改动：
+
+| 项 | 值 |
+| --- | --- |
+| Run ID | `46275688613` |
+| 对应提交 | `1cd07a2`（`v1.3.0` 标签提交；含 1.3.0 版本号、notes、README、版本索引） |
+| 触发 | push tag `v1.3.0` |
+| 结论 | **success**，job 耗时 1 分 28 秒（run 1 分 59 秒） |
+| 步骤结果 | `release.yml` 定义的 **11 个步骤全部通过** |
+
+关键验证点：
+
+| 步骤 | 验证内容 | 结果 |
+| --- | --- | --- |
+| `resolve mod version` | 从 `gradle.properties` 解析出 `1.3.0` | ✅ |
+| `verify tag matches mod version` | 标签 `v1.3.0` 去前缀后与版本 `1.3.0` 一致 | ✅ |
+| `verify jar mod version` | jar 内 `fabric.mod.json` 的 `1.3.0` 与版本一致 | ✅ |
+| `resolve release notes` | 找到非空的 `docs/release-notes/v1.3.0.md`，`body_path` 生效 | ✅ |
+| `create GitHub Release` | Release 已创建（非 draft / 非 prerelease），正文以手写标题 `## Tweakify Mod 1.3.0` 开头并含 compare 链接 | ✅ |
+
+产物：`tweakify-mod-1.3.0.jar`（1,325,126 字节）、`tweakify-mod-1.3.0-sources.jar`（1,005,849 字节）。
+
+同时 main 分支 push 触发的 `build.yml`（run `46275682022`，Windows compile 1 分 09 秒、build 1 分 12 秒）同为 success；
+功能提交 `6c4dafe` 的 build run `46275527387` 被后续发布推送取消（正常）。
+
+> 备注：本次新增右键收割（掉落扣种补种、锄头等级范围、饥饿/经验结算）、
+> 更好的条目选择器（图标/搜索/实体预览）、更好的指令了解（补全右侧用法）与更好的聊天框
+> （时间戳/头像/重复压缩/历史上限），并把聊天框内容记忆、消失进度条、聊天文字框选
+> 迁移为更好的聊天框子设置。本地 `gradlew build -PskipGameTest` 成功（单元测试 1032 项、
+> loaderTest 2 项）。Release 正文由 `docs/release-notes/v1.3.0.md` 提供。
+
 ## 已知但决定不改的点
 
 | # | 位置 | 内容 | 不修理由 |
