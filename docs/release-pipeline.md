@@ -1013,6 +1013,37 @@ v1.0.2 之后累积的 CI 改动在本次发布首次真实生效，版本一致
 > 迁移为更好的聊天框子设置。本地 `gradlew build -PskipGameTest` 成功（单元测试 1032 项、
 > loaderTest 2 项）。Release 正文由 `docs/release-notes/v1.3.0.md` 提供。
 
+## 验证记录：v1.3.0.1 发布
+
+本次为补丁版本（v1.3.0 新功能的两轮性能优化，行为不变）；`release.yml` 无改动：
+
+| 项 | 值 |
+| --- | --- |
+| Run ID | `46285936499` |
+| 对应提交 | `e2d2322`（`v1.3.0.1` 标签提交；含 1.3.0.1 版本号、notes、README、版本索引） |
+| 触发 | push tag `v1.3.0.1` |
+| 结论 | **success**，job 耗时 1 分 22 秒 |
+| 步骤结果 | `release.yml` 定义的 **11 个步骤全部通过** |
+
+关键验证点：
+
+| 步骤 | 验证内容 | 结果 |
+| --- | --- | --- |
+| `resolve mod version` | 从 `gradle.properties` 解析出 `1.3.0.1` | ✅ |
+| `verify tag matches mod version` | 标签 `v1.3.0.1` 去前缀后与版本 `1.3.0.1` 一致 | ✅ |
+| `verify jar mod version` | jar 内 `fabric.mod.json` 的 `1.3.0.1` 与版本一致 | ✅ |
+| `resolve release notes` | 找到非空的 `docs/release-notes/v1.3.0.1.md`，`body_path` 生效 | ✅ |
+| `create GitHub Release` | Release 已创建（非 draft / 非 prerelease），正文以手写标题 `## Tweakify Mod 1.3.0.1` 开头并含 compare 链接 | ✅ |
+
+产物：`tweakify-mod-1.3.0.1.jar`（1,328,155 字节）、`tweakify-mod-1.3.0.1-sources.jar`（1,007,422 字节）。
+
+同时 main 分支 push 触发的 `build.yml`（run `46285932036`，Windows compile 49 秒、build 1 分 09 秒）同为 success；
+性能优化提交 `64e957b` 的 build run `46285210056` 也已通过。
+
+> 备注：本补丁为两轮性能优化（右键收割提前退出与偏移表缓存、选择器惰性索引、
+> 聊天状态合并与头像缓存、压缩刷新节流与原始文本缓存），行为不变。
+> 本地 `gradlew test` 与 `gradlew loaderTest` 全部通过。Release 正文由 `docs/release-notes/v1.3.0.1.md` 提供。
+
 ## 已知但决定不改的点
 
 | # | 位置 | 内容 | 不修理由 |
