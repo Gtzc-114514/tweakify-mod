@@ -1016,4 +1016,13 @@ public final class FunctionConfigOptions {
 	// 经验结算方式。
 	public static final ConfigOptionList RIGHT_CLICK_HARVEST_EXPERIENCE_TYPE = new ConfigOptionList(
 		"rightClickHarvestExperienceType", HarvestExperienceType.NONE).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 更好的指令了解：命令补全列表在每条指令右侧显示该指令的用法参数。
+	public static final ConfigBooleanHotkeyed COMMAND_USAGE_HINT = new ConfigBooleanHotkeyed(
+		"commandUsageHint", true, "", ConfigOptionKeys.TOGGLE_HOTKEY_SETTINGS)
+		.apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 补全子指令时也显示用法；关闭后只显示一级指令。
+	public static final ConfigBoolean COMMAND_USAGE_HINT_SUBCOMMANDS = new ConfigBoolean(
+		"commandUsageHintSubcommands", true).apply(ConfigOptionKeys.GENERAL_KEY);
 }

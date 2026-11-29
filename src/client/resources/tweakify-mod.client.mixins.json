@@ -45,6 +45,7 @@
 		"ArmorStandPoseMixin",
 		"ChatScreenMixin",
 		"CommandSuggestionsNbtAutocompleteMixin",
+		"CommandSuggestionsUsageMixin",
 		"ChatComponentAccessor",
 		"ChatComponentFadeBarMixin",
 		"ChatComponentSmoothScrollMixin",

@@ -2136,5 +2136,12 @@
   "tweakify-mod.config.general.name.rightClickHarvestExperienceType": "Expérience",
   "tweakify-mod.config.general.prettyName.rightClickHarvestExperienceType": "Expérience",
   "tweakify-mod.config.general.name.registryPickerEntityModels": "Modèles d'entités dans le sélecteur",
-  "tweakify-mod.config.general.prettyName.registryPickerEntityModels": "Modèles d'entités dans le sélecteur"
+  "tweakify-mod.config.general.prettyName.registryPickerEntityModels": "Modèles d'entités dans le sélecteur",
+  "tweakify-mod.config.general.name.commandUsageHint": "Meilleure aide des commandes",
+  "tweakify-mod.config.general.prettyName.commandUsageHint": "Meilleure aide des commandes",
+  "tweakify-mod.config.general.comment.commandUsageHint": "Affiche les arguments d'utilisation de chaque commande à droite de la liste de suggestions (sans le nom de la commande). Ne s'applique qu'aux noms de commandes et de sous-commandes ; les suggestions de paramètres (ID d'objets, noms de joueurs) restent inchangées.",
+  "tweakify-mod.config.general.name.commandUsageHintSubcommands": "Inclure les sous-commandes",
+  "tweakify-mod.config.general.prettyName.commandUsageHintSubcommands": "Inclure les sous-commandes",
+  "tweakify-mod.config.general.comment.commandUsageHintSubcommands": "Afficher aussi les arguments restants lors de la complétion des sous-commandes ; désactivez pour n'afficher que les commandes de premier niveau.",
+  "tweakify-mod.command.label.commandUsageHint": "Meilleure aide des commandes"
 }

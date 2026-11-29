@@ -2136,5 +2136,12 @@
   "tweakify-mod.config.general.name.rightClickHarvestExperienceType": "经验结算",
   "tweakify-mod.config.general.prettyName.rightClickHarvestExperienceType": "经验结算",
   "tweakify-mod.config.general.name.registryPickerEntityModels": "选择器显示实体模型",
-  "tweakify-mod.config.general.prettyName.registryPickerEntityModels": "选择器显示实体模型"
+  "tweakify-mod.config.general.prettyName.registryPickerEntityModels": "选择器显示实体模型",
+  "tweakify-mod.config.general.name.commandUsageHint": "更好的指令了解",
+  "tweakify-mod.config.general.prettyName.commandUsageHint": "更好的指令了解",
+  "tweakify-mod.config.general.comment.commandUsageHint": "命令补全列表在每条指令右侧显示该指令的用法参数（不含指令名）；只对指令/子指令名生效，物品 ID、玩家名等参数补全不显示。",
+  "tweakify-mod.config.general.name.commandUsageHintSubcommands": "包含子指令用法",
+  "tweakify-mod.config.general.prettyName.commandUsageHintSubcommands": "包含子指令用法",
+  "tweakify-mod.config.general.comment.commandUsageHintSubcommands": "补全子指令时也显示其剩余参数用法；关闭后只显示一级指令的用法。",
+  "tweakify-mod.command.label.commandUsageHint": "更好的指令了解"
 }

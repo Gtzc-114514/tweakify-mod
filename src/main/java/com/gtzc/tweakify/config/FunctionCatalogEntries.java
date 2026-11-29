@@ -301,5 +301,8 @@ final class FunctionCatalogEntries {
 		entries.add(child("rightClickHarvest", "rightClickHarvestRadius"));
 		entries.add(child("rightClickHarvest", "rightClickHarvestHungerLevel"));
 		entries.add(child("rightClickHarvest", "rightClickHarvestExperienceType"));
+		// 更好的指令了解（功能标签）：命令补全列表右侧显示指令用法。
+		entries.add(function("commandUsageHint", true));
+		entries.add(child("commandUsageHint", "commandUsageHintSubcommands"));
 	}
 }

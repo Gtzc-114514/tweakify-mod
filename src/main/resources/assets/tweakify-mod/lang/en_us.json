@@ -2136,5 +2136,12 @@
   "tweakify-mod.config.general.name.rightClickHarvestExperienceType": "Experience Settlement",
   "tweakify-mod.config.general.prettyName.rightClickHarvestExperienceType": "Experience Settlement",
   "tweakify-mod.config.general.name.registryPickerEntityModels": "Entity Models in Picker",
-  "tweakify-mod.config.general.prettyName.registryPickerEntityModels": "Entity Models in Picker"
+  "tweakify-mod.config.general.prettyName.registryPickerEntityModels": "Entity Models in Picker",
+  "tweakify-mod.config.general.name.commandUsageHint": "Better Command Usage",
+  "tweakify-mod.config.general.prettyName.commandUsageHint": "Better Command Usage",
+  "tweakify-mod.config.general.comment.commandUsageHint": "Shows the usage arguments of each command on the right side of the command suggestion list (without the command name). Only applies to command and subcommand names; parameter suggestions such as item IDs or player names are unchanged.",
+  "tweakify-mod.config.general.name.commandUsageHintSubcommands": "Include Subcommand Usage",
+  "tweakify-mod.config.general.prettyName.commandUsageHintSubcommands": "Include Subcommand Usage",
+  "tweakify-mod.config.general.comment.commandUsageHintSubcommands": "Also show remaining argument usage when completing subcommands; disable to only show usage for top-level commands.",
+  "tweakify-mod.command.label.commandUsageHint": "Better Command Usage"
 }

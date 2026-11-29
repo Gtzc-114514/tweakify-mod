@@ -2136,5 +2136,12 @@
   "tweakify-mod.config.general.name.rightClickHarvestExperienceType": "Опыт за сбор",
   "tweakify-mod.config.general.prettyName.rightClickHarvestExperienceType": "Опыт за сбор",
   "tweakify-mod.config.general.name.registryPickerEntityModels": "Модели сущностей в выборе",
-  "tweakify-mod.config.general.prettyName.registryPickerEntityModels": "Модели сущностей в выборе"
+  "tweakify-mod.config.general.prettyName.registryPickerEntityModels": "Модели сущностей в выборе",
+  "tweakify-mod.config.general.name.commandUsageHint": "Улучшенная подсказка команд",
+  "tweakify-mod.config.general.prettyName.commandUsageHint": "Улучшенная подсказка команд",
+  "tweakify-mod.config.general.comment.commandUsageHint": "Показывает аргументы использования каждой команды справа в списке автодополнения (без имени команды). Действует только для имён команд и подкоманд; подсказки параметров (ID предметов, имена игроков) не меняются.",
+  "tweakify-mod.config.general.name.commandUsageHintSubcommands": "Подсказки подкоманд",
+  "tweakify-mod.config.general.prettyName.commandUsageHintSubcommands": "Подсказки подкоманд",
+  "tweakify-mod.config.general.comment.commandUsageHintSubcommands": "Показывать оставшиеся аргументы и при дополнении подкоманд; отключите, чтобы показывать только команды верхнего уровня.",
+  "tweakify-mod.command.label.commandUsageHint": "Улучшенная подсказка команд"
 }

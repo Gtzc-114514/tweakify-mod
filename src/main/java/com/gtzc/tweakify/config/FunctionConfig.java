@@ -792,6 +792,13 @@ public final class FunctionConfig extends ConfigSection {
 	// 经验结算方式：none（无）/ cost（消耗 0 ~ 2 点）/ reward（奖励 0 ~ 2 点）。
 	public volatile String rightClickHarvestExperienceType = TweakifyModConfig.HARVEST_EXPERIENCE_NONE;
 
+	// 更好的指令了解：命令补全列表在每条指令右侧显示该指令的用法参数。
+	public volatile boolean commandUsageHint = true;
+	public volatile String hotkeyCommandUsageHint = "";
+
+	// 补全子指令时也显示用法；关闭后只显示一级指令。
+	public volatile boolean commandUsageHintSubcommands = true;
+
 	// 卸载实体（参考 Dismount Entity）：潜行右键有乘客的船/矿车时，让上面的生物下车。
 	public volatile boolean dismountEntity = false;
 	public volatile String hotkeyDismountEntity = "";
