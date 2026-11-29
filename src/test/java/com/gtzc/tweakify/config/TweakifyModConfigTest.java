@@ -359,7 +359,6 @@ class TweakifyModConfigTest {
 				"sign text optimization should be off by default");
 			assertTrue(config.functions.disabledSpawnAllowPlayerSpawn, "player spawning should be allowed by default");
 			assertEquals("", config.functions.hotkeyPiglinGoldArmorSwap);
-			assertEquals("", config.functions.hotkeyChatInputMemory);
 			assertFalse(config.functions.helpfulBlockSelection, "helpful block selection should be off by default");
 			assertFalse(config.modified.hideChatSigning, "chat signing hiding should be off by default");
 			assertFalse(config.modified.customWindowIcon, "custom window icon should be off by default");

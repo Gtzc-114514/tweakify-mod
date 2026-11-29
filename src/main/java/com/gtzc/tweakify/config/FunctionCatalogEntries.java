@@ -98,10 +98,6 @@ final class FunctionCatalogEntries {
 		entries.add(function("piglinGoldArmorSwap", true));
 		entries.add(child("piglinGoldArmorSwap", "piglinGoldArmorSwapMode"));
 		entries.add(child("piglinGoldArmorSwap", "piglinGoldArmorSwapRange"));
-		// 聊天框内容记忆（功能标签，子项为命令草稿放行）
-		entries.add(function("chatInputMemory", true));
-		entries.add(child("chatInputMemory", "chatInputMemoryIgnoreCommands"));
-		entries.add(child("chatInputMemory", "chatInputMemoryMaxLength"));
 		entries.add(function("disableShovelSnowFullBreak", true));
 		entries.add(child("disableShovelSnowFullBreak", "shovelSnowDropSnowball"));
 		entries.add(child("disableShovelSnowFullBreak", "shovelSnowConsumeDurability"));
@@ -193,16 +189,10 @@ final class FunctionCatalogEntries {
 
 	// 原表中的第 9 段连续条目。
 	static void addPart9(List<Entry> entries) {
-		entries.add(function("chatTextSelection", true));
-		entries.add(child("chatTextSelection", "chatSelectionColor"));
-		entries.add(child("chatTextSelection", "chatSelectionOpacity"));
-		entries.add(child("chatTextSelection", "chatSelectionAutoCopy"));
 		// 存档游玩时长（功能标签，子项为显示格式）
 		entries.add(function("savePlayTime", true));
 		entries.add(child("savePlayTime", "savePlayTimeFormat"));
 		entries.add(child("savePlayTime", "savePlayTimeDecimals"));
-		// 聊天框消失进度条（功能标签）
-		entries.add(function("chatFadeProgressBar", true));
 	}
 
 	// 原表中的第 10 段连续条目。
@@ -304,5 +294,23 @@ final class FunctionCatalogEntries {
 		// 更好的指令了解（功能标签）：命令补全列表右侧显示指令用法。
 		entries.add(function("commandUsageHint", true));
 		entries.add(child("commandUsageHint", "commandUsageHintSubcommands"));
+		// 更好的聊天框（功能标签）：时间戳、头像、重复压缩、历史数量与聊天输入/框选/进度条子设置。
+		entries.add(function("betterChat", true));
+		entries.add(child("betterChat", "chatTimestamp"));
+		entries.add(child("betterChat", "chatTimestampFormat"));
+		entries.add(child("betterChat", "chatHeads"));
+		entries.add(child("betterChat", "chatCompact"));
+		entries.add(child("betterChat", "chatHistoryLimit"));
+		// 聊天框内容记忆：关闭聊天框后保留未发送的输入（保留 /tweakify 命令）。
+		entries.add(child("betterChat", "chatInputMemory", true));
+		entries.add(child("chatInputMemory", "chatInputMemoryIgnoreCommands"));
+		entries.add(child("chatInputMemory", "chatInputMemoryMaxLength"));
+		// 聊天框消失进度条：消息底部倒计时条。
+		entries.add(child("betterChat", "chatFadeProgressBar", true));
+		// 聊天文字框选：拖动选择与复制（保留 /tweakify 命令）。
+		entries.add(child("betterChat", "chatTextSelection", true));
+		entries.add(child("chatTextSelection", "chatSelectionColor"));
+		entries.add(child("chatTextSelection", "chatSelectionOpacity"));
+		entries.add(child("chatTextSelection", "chatSelectionAutoCopy"));
 	}
 }

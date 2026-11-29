@@ -504,6 +504,17 @@ public class TweakifyModConfig {
 	// 经验消耗检查与消耗/奖励的随机上限（与原版 0 ~ 2 点一致）。
 	public static final int HARVEST_EXPERIENCE_MAX = 2;
 
+	// 聊天时间戳格式：完整（[HH:mm:ss]）/ 简短（[HH:mm]）。
+	public static final String CHAT_TIMESTAMP_FORMAT_FULL = "full";
+	public static final String CHAT_TIMESTAMP_FORMAT_SHORT = "short";
+	public static final List<String> SUPPORTED_CHAT_TIMESTAMP_FORMATS = List.of(
+		CHAT_TIMESTAMP_FORMAT_FULL, CHAT_TIMESTAMP_FORMAT_SHORT);
+
+	// 更好的聊天框：历史消息条数与显示行上限（原版固定 100）。
+	public static final int MIN_CHAT_HISTORY_LIMIT = 50;
+	public static final int MAX_CHAT_HISTORY_LIMIT = 1000;
+	public static final int DEFAULT_CHAT_HISTORY_LIMIT = 100;
+
 	// 聊天框选颜色。
 	public static final String CHAT_SELECTION_BLUE = "blue";
 	public static final String CHAT_SELECTION_GREEN = "green";

@@ -313,9 +313,9 @@ public final class FunctionConfigOptions {
 	public static final ConfigBoolean PEACEFUL_MODE_MONSTER_NO_ATTACK = new ConfigBoolean(
 		"peacefulModeMonsterNoAttack", true).apply(ConfigOptionKeys.GENERAL_KEY);
 
-	// 聊天框文字框选：聊天界面拖动选择文字并复制。
-	public static final ConfigBooleanHotkeyed CHAT_TEXT_SELECTION = new ConfigBooleanHotkeyed(
-		"chatTextSelection", false, "", ConfigOptionKeys.TOGGLE_HOTKEY_SETTINGS).apply(ConfigOptionKeys.GENERAL_KEY);
+	// 聊天框文字框选：聊天界面拖动选择文字并复制（更好的聊天框子设置，不占快捷键栏）。
+	public static final ConfigBoolean CHAT_TEXT_SELECTION = new ConfigBoolean(
+		"chatTextSelection", false).apply(ConfigOptionKeys.GENERAL_KEY);
 
 	// 生物攻击范围显示：以生物为中心画半透明蓝色圆圈。
 	public static final ConfigBooleanHotkeyed ATTACK_RANGE_DISPLAY = new ConfigBooleanHotkeyed(
@@ -662,9 +662,9 @@ public final class FunctionConfigOptions {
 		TweakifyModConfig.MIN_PIGLIN_SWAP_RANGE,
 		TweakifyModConfig.MAX_PIGLIN_SWAP_RANGE).apply(ConfigOptionKeys.GENERAL_KEY);
 
-	// 聊天框内容记忆：关闭聊天框后保留未发送的输入内容。
-	public static final ConfigBooleanHotkeyed CHAT_INPUT_MEMORY = new ConfigBooleanHotkeyed(
-		"chatInputMemory", false, "", ConfigOptionKeys.TOGGLE_HOTKEY_SETTINGS).apply(ConfigOptionKeys.GENERAL_KEY);
+	// 聊天框内容记忆：关闭聊天框后保留未发送的输入内容（更好的聊天框子设置，不占快捷键栏）。
+	public static final ConfigBoolean CHAT_INPUT_MEMORY = new ConfigBoolean(
+		"chatInputMemory", false).apply(ConfigOptionKeys.GENERAL_KEY);
 
 	// 以 / 开头的命令草稿不记忆。
 	public static final ConfigBoolean CHAT_INPUT_MEMORY_IGNORE_COMMANDS = new ConfigBoolean(
@@ -676,9 +676,9 @@ public final class FunctionConfigOptions {
 		TweakifyModConfig.MIN_CHAT_INPUT_MEMORY_LENGTH,
 		TweakifyModConfig.MAX_CHAT_INPUT_MEMORY_LENGTH).apply(ConfigOptionKeys.GENERAL_KEY);
 
-	// 聊天框消失进度条：每条新消息底部显示白色倒计时进度条。
-	public static final ConfigBooleanHotkeyed CHAT_FADE_PROGRESS_BAR = new ConfigBooleanHotkeyed(
-		"chatFadeProgressBar", false, "", ConfigOptionKeys.TOGGLE_HOTKEY_SETTINGS).apply(ConfigOptionKeys.GENERAL_KEY);
+	// 聊天框消失进度条：每条新消息底部显示白色倒计时进度条（更好的聊天框子设置，不占快捷键栏）。
+	public static final ConfigBoolean CHAT_FADE_PROGRESS_BAR = new ConfigBoolean(
+		"chatFadeProgressBar", false).apply(ConfigOptionKeys.GENERAL_KEY);
 
 	public static final ConfigBooleanHotkeyed ENTITY_HIGHLIGHT = new ConfigBooleanHotkeyed(
 		"entityHighlight", false, "", ConfigOptionKeys.TOGGLE_HOTKEY_SETTINGS).apply(ConfigOptionKeys.HIGHLIGHT_KEY);
@@ -1025,4 +1025,31 @@ public final class FunctionConfigOptions {
 	// 补全子指令时也显示用法；关闭后只显示一级指令。
 	public static final ConfigBoolean COMMAND_USAGE_HINT_SUBCOMMANDS = new ConfigBoolean(
 		"commandUsageHintSubcommands", true).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 更好的聊天框：时间戳、头像、重复消息压缩与历史数量的总开关。
+	public static final ConfigBooleanHotkeyed BETTER_CHAT = new ConfigBooleanHotkeyed(
+		"betterChat", true, "", ConfigOptionKeys.TOGGLE_HOTKEY_SETTINGS)
+		.apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 子设置：每条聊天消息左侧显示接收时间。
+	public static final ConfigBoolean CHAT_TIMESTAMP = new ConfigBoolean(
+		"chatTimestamp", true).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 时间戳格式：完整 / 简短。
+	public static final ConfigOptionList CHAT_TIMESTAMP_FORMAT = new ConfigOptionList(
+		"chatTimestampFormat", ChatTimestampFormat.FULL).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 子设置：玩家消息左侧显示头像。
+	public static final ConfigBoolean CHAT_HEADS = new ConfigBoolean(
+		"chatHeads", true).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 子设置：连续重复的聊天消息合并为一条并显示次数。
+	public static final ConfigBoolean CHAT_COMPACT = new ConfigBoolean(
+		"chatCompact", true).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 子设置：聊天历史最大数量（消息条数与显示行上限）。
+	public static final ConfigInteger CHAT_HISTORY_LIMIT = new ConfigInteger(
+		"chatHistoryLimit", TweakifyModConfig.DEFAULT_CHAT_HISTORY_LIMIT,
+		TweakifyModConfig.MIN_CHAT_HISTORY_LIMIT, TweakifyModConfig.MAX_CHAT_HISTORY_LIMIT, true)
+		.apply(ConfigOptionKeys.GENERAL_KEY);
 }

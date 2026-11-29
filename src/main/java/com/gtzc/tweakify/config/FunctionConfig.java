@@ -90,7 +90,9 @@ public final class FunctionConfig extends ConfigSection {
 				"heldItemInfoFadeDurationPerExtraLine"), this::sanitizeHeldItemInfoTiming),
 			FieldSanitizer.of("heldItemInfoBackground", this::sanitizeHeldItemInfoBackground),
 			FieldSanitizer.of("rightClickHarvestHungerLevel", this::sanitizeHarvestHungerLevel),
-			FieldSanitizer.of("rightClickHarvestExperienceType", this::sanitizeHarvestExperienceType));
+			FieldSanitizer.of("rightClickHarvestExperienceType", this::sanitizeHarvestExperienceType),
+			FieldSanitizer.of("chatTimestampFormat", this::sanitizeChatTimestampFormat),
+			FieldSanitizer.of("chatHistoryLimit", this::sanitizeChatHistoryLimit));
 		// 启动期校验：新增数值/枚举字段忘记登记校验器时直接失败。
 		assertSanitizerCoverage(fieldNamesOf(this.sanitizers));
 	}
@@ -683,7 +685,6 @@ public final class FunctionConfig extends ConfigSection {
 	public volatile String hotkeySweepingView = "";
 	public volatile String hotkeySavePlayTime = "";
 	public volatile String hotkeyDisableDimensionTeleport = "";
-	public volatile String hotkeyChatTextSelection = "";
 	public volatile String hotkeySwordCutThroughPlants = "";
 	public volatile String hotkeyPickFluidBucket = "";
 	public volatile String hotkeySurvivalPickBlock = "";
@@ -698,8 +699,6 @@ public final class FunctionConfig extends ConfigSection {
 	public volatile String hotkeyForceCrawlKey = "";
 	public volatile String hotkeyBetterBoneMeal = "";
 	public volatile String hotkeyPiglinGoldArmorSwap = "";
-	public volatile String hotkeyChatInputMemory = "";
-	public volatile String hotkeyChatFadeProgressBar = "";
 	public volatile String hotkeyStatusEffectDurationDisplay = "";
 	public volatile String hotkeyEnchantingTableInfo = "";
 	public volatile String hotkeyHeldItemInfo = "";
@@ -798,6 +797,25 @@ public final class FunctionConfig extends ConfigSection {
 
 	// 补全子指令时也显示用法；关闭后只显示一级指令。
 	public volatile boolean commandUsageHintSubcommands = true;
+
+	// 更好的聊天框：时间戳、头像、重复消息压缩与历史数量的总开关。
+	public volatile boolean betterChat = true;
+	public volatile String hotkeyBetterChat = "";
+
+	// 子设置：每条聊天消息左侧显示接收时间。
+	public volatile boolean chatTimestamp = true;
+
+	// 时间戳格式：full（[HH:mm:ss]）/ short（[HH:mm]）。
+	public volatile String chatTimestampFormat = TweakifyModConfig.CHAT_TIMESTAMP_FORMAT_FULL;
+
+	// 子设置：玩家消息左侧显示头像。
+	public volatile boolean chatHeads = true;
+
+	// 子设置：连续重复的聊天消息合并为一条并显示次数（含命令方块等系统消息）。
+	public volatile boolean chatCompact = true;
+
+	// 子设置：聊天历史最大数量（消息条数与显示行上限）。
+	public volatile int chatHistoryLimit = TweakifyModConfig.DEFAULT_CHAT_HISTORY_LIMIT;
 
 	// 卸载实体（参考 Dismount Entity）：潜行右键有乘客的船/矿车时，让上面的生物下车。
 	public volatile boolean dismountEntity = false;
@@ -1556,6 +1574,30 @@ public final class FunctionConfig extends ConfigSection {
 		}
 		LOGGER.warn("Ignoring unsupported harvest experience type: {}", rightClickHarvestExperienceType);
 		rightClickHarvestExperienceType = TweakifyModConfig.HARVEST_EXPERIENCE_NONE;
+		return true;
+	}
+
+	// 修正不合法的聊天时间戳格式。
+	private boolean sanitizeChatTimestampFormat() {
+		if (TweakifyModConfig.isSupportedValue(
+			TweakifyModConfig.SUPPORTED_CHAT_TIMESTAMP_FORMATS, chatTimestampFormat)) {
+			return false;
+		}
+		LOGGER.warn("Ignoring unsupported chat timestamp format: {}", chatTimestampFormat);
+		chatTimestampFormat = TweakifyModConfig.CHAT_TIMESTAMP_FORMAT_FULL;
+		return true;
+	}
+
+	// 修正聊天历史数量上限。
+	private boolean sanitizeChatHistoryLimit() {
+		int clamped = clampInt(chatHistoryLimit,
+			TweakifyModConfig.MIN_CHAT_HISTORY_LIMIT,
+			TweakifyModConfig.MAX_CHAT_HISTORY_LIMIT);
+		if (clamped == chatHistoryLimit) {
+			return false;
+		}
+		LOGGER.warn("Clamping chatHistoryLimit from {} to {}", chatHistoryLimit, clamped);
+		chatHistoryLimit = clamped;
 		return true;
 	}
 

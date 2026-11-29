@@ -76,6 +76,20 @@
 | `enchantingTableInfo` 附魔台附魔信息 | 悬停附魔台的三个附魔选项时，显示该选项实际会给出的附魔名称与等级；按客户端同步的附魔种子计算，多人服务器同样可用 | 布尔值 | 关 |
 | `savePlayTime` 存档游玩时长 | 在存档列表右上角显示该存档的累计游玩时长（读取 `stats` 中每个玩家的 `minecraft:play_time` 并累加；多人存档按全部玩家统计） | 布尔值 | 关 |
 | `savePlayTimeFormat` 时长显示格式 | `hours` 小数小时（不足 1 小时显示分钟）/ `clock` 时:分 / `duration` X 小时 Y 分 | 选项 | `hours` |
+| `betterChat` 更好的聊天框 | 在聊天消息左侧显示接收时间与玩家头像，合并连续重复消息并允许调整历史数量；子项可分别关闭 | 布尔值 | 开 |
+| `chatTimestamp` 聊天时间戳 | 子设置：每条聊天消息左侧显示接收时间 | 布尔值 | 开 |
+| `chatTimestampFormat` 时间戳格式 | 子设置：`full` 完整 [HH:mm:ss] / `short` 简短 [HH:mm] | 选项 | `full` |
+| `chatHeads` 聊天头像 | 子设置：玩家消息左侧显示头像；系统消息与未知玩家不显示 | 布尔值 | 开 |
+| `chatCompact` 压缩重复消息 | 子设置：连续发出的相同消息合并为一条并显示次数（含命令方块等系统输出） | 布尔值 | 开 |
+| `chatHistoryLimit` 聊天历史数量 | 子设置：聊天历史保留的最大数量（50 ~ 1000，含消息条数与显示行上限）；原版固定 100 | 整数 | 100 |
+| `chatInputMemory` 聊天框内容记忆 | 子设置：关闭聊天框后保留已输入但未发送的内容，下次打开聊天框时自动恢复；发送消息后清空 | 布尔值 | 关 |
+| `chatInputMemoryIgnoreCommands` 不记忆命令 | 子设置：开启后以 `/` 开头的命令草稿不再记忆，避免下次打开聊天框时误执行未发送的命令 | 布尔值 | 关 |
+| `chatInputMemoryMaxLength` 记忆长度上限 | 子设置：保留的单条草稿最大字符数（1 ~ 256）；超出部分从末尾截断 | 整数 | 256 |
+| `chatFadeProgressBar` 聊天框消失进度条 | 子设置：每条新聊天消息的底边绘制一条白色倒计时进度条：长度随剩余显示时间（原版 200 tick）缩短，透明度与消息文字同步；打开聊天界面时保持不透明、只缩短长度 | 布尔值 | 关 |
+| `chatTextSelection` 聊天文字框选 | 子设置：在聊天界面按住左键拖动选择消息文字，Ctrl+C 复制 | 布尔值 | 关 |
+| `chatSelectionColor` 框选高亮颜色 | 子设置：`blue` / `green` / `orange` / `purple` / `gray` | 选项 | `blue` |
+| `chatSelectionOpacity` 框选透明度 | 子设置：框选背景的透明度百分比（10 ~ 100）；越大越不透明 | 整数 | 33 |
+| `chatSelectionAutoCopy` 松开自动复制 | 子设置：松开左键时自动复制选中的文字，不必再按 Ctrl+C | 布尔值 | 关 |
 
 #### 维度传送
 
@@ -209,13 +223,6 @@
 | `copyItemIdNamespace` 保留命名空间 | 复制时保留命名空间前缀（`minecraft:stone`）；关闭后只复制路径部分（`stone`） | 布尔值 | 开 |
 | `copyItemIdCloseContainer` 复制后关闭界面 | 在容器界面复制物品 ID 后自动关闭该界面 | 布尔值 | 关 |
 | `copyItemIdChatMessage` 聊天栏提示 | 复制成功后在聊天栏显示可点击复制的 ID；关闭后只写入剪贴板 | 布尔值 | 开 |
-| `chatTextSelection` 聊天文字框选 | 在聊天界面按住左键拖动选择消息文字，Ctrl+C 复制 | 布尔值 | 关 |
-| `chatSelectionColor` 框选高亮颜色 | `blue` / `green` / `orange` / `purple` / `gray` | 选项 | `blue` |
-| `chatSelectionOpacity` 框选透明度 | 框选背景的透明度百分比（10 ~ 100）；越大越不透明 | 整数 | 33 |
-| `chatSelectionAutoCopy` 松开自动复制 | 松开左键时自动复制选中的文字，不必再按 Ctrl+C | 布尔值 | 关 |
-| `chatInputMemory` 聊天框内容记忆 | 关闭聊天框后保留已输入但未发送的内容，下次打开聊天框时自动恢复；发送消息后清空 | 布尔值 | 关 |
-| `chatInputMemoryIgnoreCommands` 不记忆命令 | 开启后以 `/` 开头的命令草稿不再记忆，避免下次打开聊天框时误执行未发送的命令 | 布尔值 | 关 |
-| `chatFadeProgressBar` 聊天框消失进度条 | 每条新聊天消息的底边绘制一条白色倒计时进度条：长度随剩余显示时间（原版 200 tick）缩短，透明度与消息文字同步；打开聊天界面时保持不透明、只缩短长度 | 布尔值 | 关 |
 
 #### 命令与盔甲架
 
