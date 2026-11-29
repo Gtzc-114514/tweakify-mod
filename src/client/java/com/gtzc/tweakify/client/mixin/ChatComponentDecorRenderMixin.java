@@ -48,9 +48,14 @@ public abstract class ChatComponentDecorRenderMixin {
 	public abstract int getLinesPerPage();
 
 	// 先于文本绘制设置装饰宽度：文本右移注入点每行读取该值。
+	// 同时兜底消费压缩刷新请求：tick 注入失败时也能在渲染前重建显示行；
+	// 正常路径下 tick 已消费，这里只剩一次布尔读。
 	@Inject(method = RENDER_METHOD, at = @At("HEAD"))
 	private void tweakify$updateDecorWidth(GuiGraphicsExtractor graphics, Font font, int ticks, int mouseX,
 			int mouseY, ChatComponent.DisplayMode mode, boolean changeCursorOnInsertions, CallbackInfo ci) {
+		if (ChatBetterState.consumeRefreshRequest()) {
+			((ChatComponentAccessor) this).tweakify$refreshTrimmedMessages();
+		}
 		ChatBetterState.setDecorWidth(
 			ChatBetterState.computeDecorWidth(font, TweakifyMod.config().functions));
 	}
