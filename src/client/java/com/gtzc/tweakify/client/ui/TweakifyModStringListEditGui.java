@@ -1,6 +1,7 @@
 package com.gtzc.tweakify.client.ui;
 
 import com.gtzc.tweakify.client.config.IdConfigStringList;
+import com.gtzc.tweakify.client.ui.picker.PickerScrollMemory;
 import fi.dy.masa.malilib.config.IConfigStringList;
 import fi.dy.masa.malilib.gui.GuiStringListEdit;
 import fi.dy.masa.malilib.gui.interfaces.IConfigGui;
@@ -22,6 +23,9 @@ import java.util.List;
  * 鼠标点击选择），并在列表下方显示当前输入物品 ID 的有效性（绿色有效/红色无效）。
  * 新增/删除/移动条目使用 MaLiLib 自带的每行右侧图标按钮（绿色 + 号插入空行）；
  * 修改在应用时通过配置值变更回调即时持久化，Esc 或 Enter 直接关闭对话框。
+ *
+ * <p>「更好的条目选择器」开启时，行内图标与格子按钮由列表控件替换提供；
+ * 从选择器返回后恢复原来的滚动位置。
  */
 public class TweakifyModStringListEditGui extends GuiStringListEdit {
 	private static final String TAB_HINT_KEY = "tweakify-mod.gui.hint.string_list_tab_complete";
@@ -71,6 +75,13 @@ public class TweakifyModStringListEditGui extends GuiStringListEdit {
 	public TweakifyModStringListEditGui(IConfigStringList config, IConfigGui configGui,
 									   IDialogHandler dialogHandler, Screen parent) {
 		super(config, configGui, dialogHandler, parent);
+	}
+
+	@Override
+	public void initGui() {
+		super.initGui();
+		// 从图形选择器返回后列表会重建：恢复打开选择器前的滚动位置。
+		PickerScrollMemory.restore(this, this.getListWidget());
 	}
 
 	// 加宽并加高对话框（原 400 -> 460、原高 -90 -> -60），为长物品 ID

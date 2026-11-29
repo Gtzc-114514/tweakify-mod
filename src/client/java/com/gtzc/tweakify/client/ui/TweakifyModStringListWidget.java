@@ -1,9 +1,13 @@
 package com.gtzc.tweakify.client.ui;
 
 import com.gtzc.tweakify.client.config.IdConfigStringList;
+import com.gtzc.tweakify.client.ui.picker.RegistryIndex;
+import com.gtzc.tweakify.client.ui.picker.RegistryPickerPolicy;
+import com.gtzc.tweakify.client.ui.picker.TweakifyModRegistryListEntry;
 import fi.dy.masa.malilib.gui.GuiStringListEdit;
 import fi.dy.masa.malilib.gui.GuiTextFieldGeneric;
 import fi.dy.masa.malilib.gui.widgets.WidgetListStringListEdit;
+import fi.dy.masa.malilib.gui.widgets.WidgetStringListEditEntry;
 import fi.dy.masa.malilib.gui.wrappers.TextFieldWrapper;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -15,12 +19,16 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * 字符串列表编辑控件：在文本框中输入物品 ID 前缀后按 Tab 弹出候选菜单
  * （命令补全风格：Tab/上下箭头在候选中循环选择并实时回填文本框、鼠标点击
  * 候选直接选中、Enter/Esc 关闭菜单），并对当前输入做物品 ID 有效性检测；
  * 无候选或未聚焦文本框时保留 MaLiLib 默认的 Tab 焦点切换。
+ *
+ * <p>「更好的条目选择器」开启时，列表行改用带图标与格子按钮的行；
+ * 开关关闭或列表类型不支持时保持 MaLiLib 原生行。
  */
 public class TweakifyModStringListWidget extends WidgetListStringListEdit {
 	// SDL scancode：MaLiLib 按键事件用 scancode 而非 keycode。
@@ -32,6 +40,12 @@ public class TweakifyModStringListWidget extends WidgetListStringListEdit {
 
 	// 候选菜单最多同时显示的行数。
 	public static final int MAX_VISIBLE_COMPLETIONS = 8;
+
+	// 少于该行宽时保留原生行，避免图标、文本与按钮重叠。
+	private static final int MIN_PICKER_ROW_WIDTH = 220;
+
+	// 编辑界面的引用：创建带选择器按钮的行时需要它作为选择器的父界面。
+	private final GuiStringListEdit editor;
 
 	// 聚焦文本框输入相对物品注册表的有效性。
 	public enum Validity {
@@ -56,6 +70,31 @@ public class TweakifyModStringListWidget extends WidgetListStringListEdit {
 	public TweakifyModStringListWidget(int x, int y, int width, int height, int configWidth,
 									  GuiStringListEdit parent) {
 		super(x, y, width, height, configWidth, parent);
+		this.editor = parent;
+	}
+
+	// 更好的条目选择器：为带注册表语义的列表行加图标与选择器按钮；
+	// 开关关闭、列表类型不支持或行宽不足时保持原生行。
+	@Override
+	protected WidgetStringListEditEntry createListEntryWidget(int x, int y, int index, boolean odd, String entry) {
+		if (this.editor == null || !RegistryPickerPolicy.enabled()) {
+			return super.createListEntryWidget(x, y, index, odd, entry);
+		}
+		Set<RegistryIndex.Kind> kinds = RegistryPickerPolicy.kindsOf(this.config);
+		if (kinds.isEmpty()) {
+			return super.createListEntryWidget(x, y, index, odd, entry);
+		}
+		boolean emptyRow = index == -1 && this.config.getStrings().isEmpty();
+		if (!emptyRow && (index < 0 || index >= this.config.getStrings().size())) {
+			return super.createListEntryWidget(x, y, index, odd, entry);
+		}
+		if (!emptyRow && this.browserEntryWidth < MIN_PICKER_ROW_WIDTH) {
+			return super.createListEntryWidget(x, y, index, odd, entry);
+		}
+		String defaultValue = index >= 0 && index < this.config.getDefaultStrings().size()
+			? this.config.getDefaultStrings().get(index) : "";
+		return new TweakifyModRegistryListEntry(x, y, this.browserEntryWidth, this.browserEntryHeight,
+			index, odd, entry, defaultValue, this, this.editor, kinds);
 	}
 
 	@Override

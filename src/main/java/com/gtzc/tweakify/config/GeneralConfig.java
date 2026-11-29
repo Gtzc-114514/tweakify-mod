@@ -136,6 +136,13 @@ public final class GeneralConfig extends ConfigSection {
 	// 同时把启动耗时写入模组日志，便于排查启动变慢的原因。
 	public volatile boolean startupTimeLog = true;
 
+	// 更好的条目选择器：字符串列表的 ID 输入行提供图标与图形选择器。
+	// 关闭后恢复原版编辑界面（Tab 补全与有效性提示保留）。
+	public volatile boolean betterRegistryPicker = true;
+
+	// 子开关：选择器里的实体条目显示模型预览；关闭后改用物品图标。
+	public volatile boolean registryPickerEntityModels = true;
+
 	GeneralConfig() {
 		// 启动期校验：新增枚举/数值字段忘记登记校验器时直接失败。
 		assertSanitizerCoverage(SANITIZED_FIELDS);

@@ -29,6 +29,8 @@
 		"PlayerMiningPenaltyMixin",
 		"GrindstoneMenuMixin",
 		"ServerPlayerGameModeMixin",
+		"ServerPlayerGameModeHarvestMixin",
+		"CropBlockAccessor",
 		"LanguageMixin",
 		"ItemEntityMixin",
 		"LivingEntityEffectParticleMixin",

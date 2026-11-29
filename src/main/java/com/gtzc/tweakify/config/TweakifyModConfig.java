@@ -478,6 +478,32 @@ public class TweakifyModConfig {
 	public static final List<String> SUPPORTED_COPY_ID_FORMATS = List.of(
 		COPY_ID_FORMAT_PLAIN, COPY_ID_FORMAT_TYPED, COPY_ID_FORMAT_COUNTED);
 
+	// 右键收割：每次收获的饥饿消耗等级与经验结算方式。
+	public static final String HARVEST_HUNGER_NONE = "none";
+	public static final String HARVEST_HUNGER_LOW = "low";
+	public static final String HARVEST_HUNGER_NORMAL = "normal";
+	public static final String HARVEST_HUNGER_HIGH = "high";
+	public static final List<String> SUPPORTED_HARVEST_HUNGER_LEVELS = List.of(
+		HARVEST_HUNGER_NONE, HARVEST_HUNGER_LOW, HARVEST_HUNGER_NORMAL, HARVEST_HUNGER_HIGH);
+	public static final String HARVEST_EXPERIENCE_NONE = "none";
+	public static final String HARVEST_EXPERIENCE_COST = "cost";
+	public static final String HARVEST_EXPERIENCE_REWARD = "reward";
+	public static final List<String> SUPPORTED_HARVEST_EXPERIENCE_TYPES = List.of(
+		HARVEST_EXPERIENCE_NONE, HARVEST_EXPERIENCE_COST, HARVEST_EXPERIENCE_REWARD);
+
+	// 饥饿等级 → 每收获一格的饥饿消耗倍率；未知等级按无消耗处理。
+	public static float harvestHungerModifier(String level) {
+		return switch (level == null ? "" : level) {
+			case HARVEST_HUNGER_LOW -> 0.5F;
+			case HARVEST_HUNGER_NORMAL -> 1.0F;
+			case HARVEST_HUNGER_HIGH -> 2.0F;
+			default -> 0.0F;
+		};
+	}
+
+	// 经验消耗检查与消耗/奖励的随机上限（与原版 0 ~ 2 点一致）。
+	public static final int HARVEST_EXPERIENCE_MAX = 2;
+
 	// 聊天框选颜色。
 	public static final String CHAT_SELECTION_BLUE = "blue";
 	public static final String CHAT_SELECTION_GREEN = "green";

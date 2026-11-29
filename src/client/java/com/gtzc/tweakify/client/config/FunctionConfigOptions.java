@@ -995,4 +995,25 @@ public final class FunctionConfigOptions {
 	// 连玩家乘客也一起卸下；关闭时载具上有玩家则整辆跳过。
 	public static final ConfigBoolean DISMOUNT_ENTITY_PLAYERS = new ConfigBoolean(
 		"dismountEntityPlayers", false).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 右键收割：对着成熟作物右键直接收获并自动补种。
+	public static final ConfigBooleanHotkeyed RIGHT_CLICK_HARVEST = new ConfigBooleanHotkeyed(
+		"rightClickHarvest", false, "", ConfigOptionKeys.TOGGLE_HOTKEY_SETTINGS)
+		.apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 需要手持锄头才能收割。
+	public static final ConfigBoolean RIGHT_CLICK_HARVEST_REQUIRE_HOE = new ConfigBoolean(
+		"rightClickHarvestRequireHoe", false).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 按锄头等级扩大收割范围。
+	public static final ConfigBoolean RIGHT_CLICK_HARVEST_RADIUS = new ConfigBoolean(
+		"rightClickHarvestRadius", true).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 每次收获的饥饿消耗等级。
+	public static final ConfigOptionList RIGHT_CLICK_HARVEST_HUNGER_LEVEL = new ConfigOptionList(
+		"rightClickHarvestHungerLevel", HarvestHungerLevel.NONE).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 经验结算方式。
+	public static final ConfigOptionList RIGHT_CLICK_HARVEST_EXPERIENCE_TYPE = new ConfigOptionList(
+		"rightClickHarvestExperienceType", HarvestExperienceType.NONE).apply(ConfigOptionKeys.GENERAL_KEY);
 }

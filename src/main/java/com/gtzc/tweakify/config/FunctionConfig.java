@@ -88,7 +88,9 @@ public final class FunctionConfig extends ConfigSection {
 			new FieldSanitizer(List.of(
 				"heldItemInfoOffsetPerExtraLine", "heldItemInfoBaseFadeDuration",
 				"heldItemInfoFadeDurationPerExtraLine"), this::sanitizeHeldItemInfoTiming),
-			FieldSanitizer.of("heldItemInfoBackground", this::sanitizeHeldItemInfoBackground));
+			FieldSanitizer.of("heldItemInfoBackground", this::sanitizeHeldItemInfoBackground),
+			FieldSanitizer.of("rightClickHarvestHungerLevel", this::sanitizeHarvestHungerLevel),
+			FieldSanitizer.of("rightClickHarvestExperienceType", this::sanitizeHarvestExperienceType));
 		// 启动期校验：新增数值/枚举字段忘记登记校验器时直接失败。
 		assertSanitizerCoverage(fieldNamesOf(this.sanitizers));
 	}
@@ -772,6 +774,23 @@ public final class FunctionConfig extends ConfigSection {
 	// NBT 自动补全：命令输入框里补全数据组件与常用 NBT 键名。
 	public volatile boolean nbtAutocomplete = false;
 	public volatile String hotkeyNbtAutocomplete = "";
+
+	// 右键收割：对着成熟作物右键直接收获，并从掉落里扣除一份补种物自动补种。
+	// 交互判定发生在服务端，因此仅在单人/局域网（模组同时作用于集成服务端）时生效。
+	public volatile boolean rightClickHarvest = false;
+	public volatile String hotkeyRightClickHarvest = "";
+
+	// 需要手持锄头才能收割；关闭时空手也能收割。
+	public volatile boolean rightClickHarvestRequireHoe = false;
+
+	// 按锄头等级扩大收割范围：铜/铁为十字，金/钻石 3x3，下界合金 5x5 菱形，其余无范围。
+	public volatile boolean rightClickHarvestRadius = true;
+
+	// 每次收获的饥饿消耗等级：none / low / normal / high。
+	public volatile String rightClickHarvestHungerLevel = TweakifyModConfig.HARVEST_HUNGER_NONE;
+
+	// 经验结算方式：none（无）/ cost（消耗 0 ~ 2 点）/ reward（奖励 0 ~ 2 点）。
+	public volatile String rightClickHarvestExperienceType = TweakifyModConfig.HARVEST_EXPERIENCE_NONE;
 
 	// 卸载实体（参考 Dismount Entity）：潜行右键有乘客的船/矿车时，让上面的生物下车。
 	public volatile boolean dismountEntity = false;
@@ -1508,6 +1527,28 @@ public final class FunctionConfig extends ConfigSection {
 		}
 		LOGGER.warn("Ignoring unsupported held item info background: {}", heldItemInfoBackground);
 		heldItemInfoBackground = TweakifyModConfig.HELD_ITEM_INFO_BACKGROUND_VANILLA;
+		return true;
+	}
+
+	// 修正不合法的右键收割饥饿消耗等级。
+	private boolean sanitizeHarvestHungerLevel() {
+		if (TweakifyModConfig.isSupportedValue(
+			TweakifyModConfig.SUPPORTED_HARVEST_HUNGER_LEVELS, rightClickHarvestHungerLevel)) {
+			return false;
+		}
+		LOGGER.warn("Ignoring unsupported harvest hunger level: {}", rightClickHarvestHungerLevel);
+		rightClickHarvestHungerLevel = TweakifyModConfig.HARVEST_HUNGER_NONE;
+		return true;
+	}
+
+	// 修正不合法的右键收割经验结算方式。
+	private boolean sanitizeHarvestExperienceType() {
+		if (TweakifyModConfig.isSupportedValue(
+			TweakifyModConfig.SUPPORTED_HARVEST_EXPERIENCE_TYPES, rightClickHarvestExperienceType)) {
+			return false;
+		}
+		LOGGER.warn("Ignoring unsupported harvest experience type: {}", rightClickHarvestExperienceType);
+		rightClickHarvestExperienceType = TweakifyModConfig.HARVEST_EXPERIENCE_NONE;
 		return true;
 	}
 

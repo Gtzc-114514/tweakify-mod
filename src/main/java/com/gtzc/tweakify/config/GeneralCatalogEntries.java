@@ -67,5 +67,8 @@ final class GeneralCatalogEntries {
 		// 快速滚动（通用标签）：按住 Shift 滚动时放大滚轮增量。
 		entries.add(general("fastScroll", false));
 		entries.add(child("fastScroll", "fastScrollMultiplier"));
+		// 更好的条目选择器（通用标签）：字符串列表的 ID 行提供图标与图形选择器。
+		entries.add(general("betterRegistryPicker", false));
+		entries.add(child("betterRegistryPicker", "registryPickerEntityModels"));
 	}
 }

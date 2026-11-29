@@ -295,5 +295,11 @@ final class FunctionCatalogEntries {
 		// 卸载实体（功能标签，参考 Dismount Entity）：潜行右键有乘客的船/矿车让生物下车。
 		entries.add(function("dismountEntity", true));
 		entries.add(child("dismountEntity", "dismountEntityPlayers"));
+		// 右键收割（功能标签）：成熟作物右键直接收获并自动补种，子项控制锄头、范围与饥饿/经验。
+		entries.add(function("rightClickHarvest", true));
+		entries.add(child("rightClickHarvest", "rightClickHarvestRequireHoe"));
+		entries.add(child("rightClickHarvest", "rightClickHarvestRadius"));
+		entries.add(child("rightClickHarvest", "rightClickHarvestHungerLevel"));
+		entries.add(child("rightClickHarvest", "rightClickHarvestExperienceType"));
 	}
 }

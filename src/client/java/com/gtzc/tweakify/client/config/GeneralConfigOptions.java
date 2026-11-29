@@ -173,4 +173,12 @@ public final class GeneralConfigOptions {
 		"fastScrollMultiplier", TweakifyModConfig.DEFAULT_FAST_SCROLL_MULTIPLIER,
 		TweakifyModConfig.MIN_FAST_SCROLL_MULTIPLIER,
 		TweakifyModConfig.MAX_FAST_SCROLL_MULTIPLIER, true).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 更好的条目选择器：字符串列表的 ID 行提供图标与图形选择器。
+	public static final ConfigBoolean BETTER_REGISTRY_PICKER = new ConfigBoolean(
+		"betterRegistryPicker", true).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 子开关：选择器里的实体条目显示模型预览。
+	public static final ConfigBoolean REGISTRY_PICKER_ENTITY_MODELS = new ConfigBoolean(
+		"registryPickerEntityModels", true).apply(ConfigOptionKeys.GENERAL_KEY);
 }
