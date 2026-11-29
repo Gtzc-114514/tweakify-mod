@@ -948,6 +948,37 @@ v1.0.2 之后累积的 CI 改动在本次发布首次真实生效，版本一致
 > 收藏页快捷键、存档列表收藏开关，以及宠物/骨粉/提示弹窗改动；本地 `gradlew build` 成功
 >（单元测试 993 项、loaderTest 2 项、GameTest 11 个）。Release 正文由 `docs/release-notes/v1.2.9.md` 提供。
 
+## 验证记录：v1.2.9.1 发布
+
+本次为补丁版本（收藏星默认样式改为星形纹理）；`release.yml` 无改动：
+
+| 项 | 值 |
+| --- | --- |
+| Run ID | `46235897191` |
+| 对应提交 | `2f3ceec`（`v1.2.9.1` 标签提交；含 1.2.9.1 版本号、notes、README、版本索引） |
+| 触发 | push tag `v1.2.9.1` |
+| 结论 | **success**，job 耗时 1 分 23 秒（run 1 分 26 秒） |
+| 步骤结果 | `release.yml` 定义的 **11 个步骤全部通过** |
+
+关键验证点：
+
+| 步骤 | 验证内容 | 结果 |
+| --- | --- | --- |
+| `resolve mod version` | 从 `gradle.properties` 解析出 `1.2.9.1` | ✅ |
+| `verify tag matches mod version` | 标签 `v1.2.9.1` 去前缀后与版本 `1.2.9.1` 一致 | ✅ |
+| `verify jar mod version` | jar 内 `fabric.mod.json` 的 `1.2.9.1` 与版本一致 | ✅ |
+| `resolve release notes` | 找到非空的 `docs/release-notes/v1.2.9.1.md`，`body_path` 生效 | ✅ |
+| `create GitHub Release` | Release 已创建（非 draft / 非 prerelease），正文以手写标题 `## Tweakify Mod 1.2.9.1` 开头并含 compare 链接 | ✅ |
+
+产物：`tweakify-mod-1.2.9.1.jar`（1,253,190 字节）、`tweakify-mod-1.2.9.1-sources.jar`（959,939 字节）。
+
+同时 main 分支 push 触发的 `build.yml`（run `46235891575`，build 1 分 08 秒）同为 success；
+前置默认样式提交 `abfe618` 的 build run `46235693851`（1 分 25 秒）也已通过。
+
+> 备注：本补丁将新配置的默认 `favoriteStarStyle` 从 `star` 改为 `star_texture`，
+> 并同步 OptionList 默认项与 `fromCode` 回退；已保存该字段的配置保持原值，不覆盖用户选择。
+> 本地 `gradlew build` 成功（单元测试 993 项、loaderTest 2 项、GameTest 11 个）。
+
 ## 已知但决定不改的点
 
 | # | 位置 | 内容 | 不修理由 |
