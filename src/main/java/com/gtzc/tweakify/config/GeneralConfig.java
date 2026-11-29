@@ -74,7 +74,8 @@ public final class GeneralConfig extends ConfigSection {
 	// 收藏系统总开关：关闭后隐藏配置行与存档列表的收藏星，收藏标签不再显示内容。
 	public volatile boolean favoriteSystem = true;
 
-	// 收藏星样式：控件界面与存档列表右侧/左侧星标的皮肤（star / nether_star）。
+	// 收藏星样式：控件界面与存档列表右侧/左侧星标的皮肤（star / star_texture / nether_star）。
+	// 默认使用星形纹理，保持原有像素星外观；文字星形才参与颜色配置。
 	public volatile String favoriteStarStyle = TweakifyModConfig.DEFAULT_FAVORITE_STAR_STYLE;
 
 	// 收藏星尺寸（像素）：文字星形按此尺寸缩放，下界之星纹理同比缩放。

@@ -39,9 +39,9 @@ public final class GeneralConfigOptions {
 	public static final ConfigBooleanHotkeyed FAVORITE_SYSTEM = new ConfigBooleanHotkeyed(
 		"favoriteSystem", true, "", ConfigOptionKeys.TOGGLE_HOTKEY_SETTINGS).apply(ConfigOptionKeys.GENERAL_KEY);
 
-	// 收藏星样式：自绘星形 / 原版下界之星，同时作用于配置行与存档列表的收藏星。
+	// 收藏星样式：默认星形纹理，可选文字星形或下界之星纹理。
 	public static final ConfigOptionList FAVORITE_STAR_STYLE = new ConfigOptionList(
-		"favoriteStarStyle", FavoriteStarStyle.STAR).apply(ConfigOptionKeys.GENERAL_KEY);
+		"favoriteStarStyle", FavoriteStarStyle.STAR_TEXTURE).apply(ConfigOptionKeys.GENERAL_KEY);
 
 	// 收藏星尺寸（12 ~ 22 像素）。
 	public static final ConfigInteger FAVORITE_STAR_SIZE = new ConfigInteger(

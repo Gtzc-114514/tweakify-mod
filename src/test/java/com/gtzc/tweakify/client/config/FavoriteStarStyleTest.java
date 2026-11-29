@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class FavoriteStarStyleTest {
 
 	@Test
-	void codesRoundTripAndUnknownFallsBackToStar() {
+	void codesRoundTripAndUnknownFallsBackToTexture() {
 		for (FavoriteStarStyle style : FavoriteStarStyle.values()) {
 			assertEquals(style, FavoriteStarStyle.fromCode(style.code()));
 			assertTrue(style.translationKey()
@@ -36,8 +36,10 @@ class FavoriteStarStyleTest {
 			FavoriteStarStyle.STAR_TEXTURE.code());
 		assertEquals(TweakifyModConfig.FAVORITE_STAR_STYLE_NETHER_STAR,
 			FavoriteStarStyle.NETHER_STAR.code());
-		assertEquals(FavoriteStarStyle.STAR, FavoriteStarStyle.fromCode("not-a-style"));
-		assertEquals(FavoriteStarStyle.STAR, FavoriteStarStyle.fromCode(null));
+		assertEquals(FavoriteStarStyle.STAR_TEXTURE, FavoriteStarStyle.fromCode("not-a-style"));
+		assertEquals(FavoriteStarStyle.STAR_TEXTURE, FavoriteStarStyle.fromCode(null));
+		assertEquals(FavoriteStarStyle.STAR_TEXTURE.code(), TweakifyModConfig.DEFAULT_FAVORITE_STAR_STYLE);
+		assertEquals(FavoriteStarStyle.STAR_TEXTURE.code(), new TweakifyModConfig().general.favoriteStarStyle);
 		assertTrue(FavoriteStarStyle.STAR.usesGlyph(), "the star style must render as a colorable glyph");
 		assertFalse(FavoriteStarStyle.STAR_TEXTURE.usesGlyph(),
 			"the star texture style keeps the pixel-art texture");

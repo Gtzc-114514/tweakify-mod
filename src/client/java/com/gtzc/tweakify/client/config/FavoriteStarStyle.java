@@ -5,7 +5,7 @@ import fi.dy.masa.malilib.config.IConfigOptionListEntry;
 import net.minecraft.resources.Identifier;
 
 /**
- * 收藏星样式：文字星形（★/☆，可配色与缩放）/ 星形纹理 / 原版下界之星纹理。
+ * 收藏星样式：文字星形（★/☆，可配色与缩放）/ 星形纹理 / 原版下界之星纹理（默认星形纹理）。
  *
  * <p>文字星形走 {@code gui.text}，颜色与尺寸子设置只对它生效；两种纹理样式继续用图片，
  * 尺寸按 16px 为基准同比缩放。纹理尺寸与资源 PNG 保持一致（星形 9x9、下界之星 13x13），
@@ -104,7 +104,8 @@ public enum FavoriteStarStyle implements CodeOptionEntry {
 				return style;
 			}
 		}
-		return STAR;
+		// 与配置默认值保持一致：未知值回退到星形纹理，而不是可配色的文字星形。
+		return STAR_TEXTURE;
 	}
 
 	@Override

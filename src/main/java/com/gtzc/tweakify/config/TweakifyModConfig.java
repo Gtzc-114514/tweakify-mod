@@ -794,11 +794,11 @@ public class TweakifyModConfig {
 		CONFIG_TAB_MODIFIED, CONFIG_TAB_FIX, CONFIG_TAB_OPTIMIZATION, CONFIG_TAB_TESTING,
 		CONFIG_TAB_FAVORITES);
 
-	// 收藏星样式：文字星形（可配色）/ 星形纹理 / 原版下界之星纹理。
+	// 收藏星样式：文字星形（可配色）/ 星形纹理 / 原版下界之星纹理；默认星形纹理。
 	public static final String FAVORITE_STAR_STYLE_STAR = "star";
 	public static final String FAVORITE_STAR_STYLE_STAR_TEXTURE = "star_texture";
 	public static final String FAVORITE_STAR_STYLE_NETHER_STAR = "nether_star";
-	public static final String DEFAULT_FAVORITE_STAR_STYLE = FAVORITE_STAR_STYLE_STAR;
+	public static final String DEFAULT_FAVORITE_STAR_STYLE = FAVORITE_STAR_STYLE_STAR_TEXTURE;
 	public static final List<String> SUPPORTED_FAVORITE_STAR_STYLES = List.of(
 		FAVORITE_STAR_STYLE_STAR, FAVORITE_STAR_STYLE_STAR_TEXTURE,
 		FAVORITE_STAR_STYLE_NETHER_STAR);

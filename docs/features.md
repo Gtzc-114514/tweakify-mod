@@ -520,7 +520,7 @@
 | `rememberSelectedTab` 标签记忆 | 记住上次选择的分类标签（全部/通用/功能/显示/修改/修复/优化/测试/收藏），下次打开配置界面直接停在该标签 | 布尔值 | 关 |
 | `rememberSelectedTabFallback` 默认标签 | 关闭标签记忆或首次打开时停在的标签（全部/通用/功能/显示/修改/修复/优化/测试/收藏） | 选项 | 全部 |
 | `favoriteSystem` 收藏系统 | 收藏系统总开关（父项）：关闭后隐藏配置行与存档列表的收藏星，收藏标签不再显示内容；收藏数据保留；可绑定切换快捷键 | 布尔值 | 开 |
-| `favoriteStarStyle` 收藏星样式 | 子设置：`star` 文字星形（可配色/缩放）/ `star_texture` 星形纹理 / `nether_star` 原版下界之星纹理；同时作用于配置行与存档列表的收藏星 | 选项 | `star` |
+| `favoriteStarStyle` 收藏星样式 | 子设置：`star` 文字星形（可配色/缩放）/ `star_texture` 星形纹理 / `nether_star` 原版下界之星纹理；同时作用于配置行与存档列表的收藏星 | 选项 | `star_texture` |
 | `favoriteStarSize` 收藏星大小 | 子设置：收藏星尺寸（12 ~ 22 像素）；文字星形按此缩放，下界之星纹理同比缩放 | 整数 | 16 |
 | `favoriteStarColor` 已收藏星颜色 | 子设置：已收藏星的颜色（`#RRGGBB` 或 `#AARRGGBB`）；仅文字星形样式生效 | 字符串 | `#FFFFD45E` |
 | `favoriteEmptyStarColor` 未收藏星颜色 | 子设置：未收藏星的颜色（`#RRGGBB` 或 `#AARRGGBB`）；仅文字星形样式生效 | 字符串 | `#FFCCCCCC` |
