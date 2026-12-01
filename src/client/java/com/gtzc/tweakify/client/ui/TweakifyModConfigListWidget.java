@@ -64,6 +64,15 @@ public class TweakifyModConfigListWidget extends WidgetListConfigOptions {
 	private int appliedPixelOffset;
 	private long lastFrameMillis = -1L;
 
+	// 裁剪矩形只在可视区几何变化时重建：ScreenRectangle 是不可变 record，可跨帧复用。
+	private ScreenRectangle cachedScissor;
+	private int cachedScissorX = Integer.MIN_VALUE;
+	private int cachedScissorY;
+	private int cachedScissorWidth;
+	private int cachedScissorHeight;
+	// 条目总高度缓存：内容变化（重建行控件）时置脏，绘制帧不再每帧遍历全部条目。
+	private int cachedEntryHeightSum = -1;
+
 	// 左键拖动会话：按下位置未被控件消费时“预备”起拖，移动超过阈值后进入拖动。
 	private boolean dragArmed;
 	private boolean dragScrolling;
@@ -325,6 +334,8 @@ public class TweakifyModConfigListWidget extends WidgetListConfigOptions {
 		}
 		// 亚行偏移下可视区会多容纳半行，父类按它算出的滚动上限会少一行：按正常视口重算。
 		this.refreshScrollRange(row);
+		// 行控件重建意味着条目集合/类型可能已变，总高度下帧重算一次。
+		this.cachedEntryHeightSum = -1;
 		// 位置已经在这里应用过，避免父类绘制路径再重建一次。
 		this.lastScrollbarPosition = this.scrollBar.getValue();
 	}
@@ -430,11 +441,16 @@ public class TweakifyModConfigListWidget extends WidgetListConfigOptions {
 		this.updateSmoothScroll();
 
 		int scrollbarHeight = this.browserHeight - this.browserEntriesOffsetY - 8;
-		int totalHeight = 0;
-		for (GuiConfigsBase.ConfigOptionWrapper entry : this.listContents) {
-			totalHeight += this.getBrowserEntryHeightFor(entry);
+		int entryHeightSum = this.cachedEntryHeightSum;
+		if (entryHeightSum < 0) {
+			// 条目高度与滚动位置无关：只在行控件重建（内容/布局变化）后重算一次。
+			entryHeightSum = 0;
+			for (GuiConfigsBase.ConfigOptionWrapper entry : this.listContents) {
+				entryHeightSum += this.getBrowserEntryHeightFor(entry);
+			}
+			this.cachedEntryHeightSum = entryHeightSum;
 		}
-		totalHeight = Math.max(totalHeight, scrollbarHeight);
+		int totalHeight = Math.max(entryHeightSum, scrollbarHeight);
 
 		int scrollBarX = this.posX + this.browserWidth - 9;
 		int scrollBarY = this.browserEntriesStartY + this.browserEntriesOffsetY;
@@ -454,8 +470,7 @@ public class TweakifyModConfigListWidget extends WidgetListConfigOptions {
 		int clipHeight = this.entriesHeight();
 		boolean clipped = clipHeight > 0 && this.browserEntryWidth > 0;
 		if (clipped) {
-			gui.pushScissor(new ScreenRectangle(this.entriesLeft(), this.entriesTop(),
-				this.browserEntryWidth, clipHeight));
+			gui.pushScissor(this.scissorRect(clipHeight));
 		}
 		try {
 			// 悬停必须与裁剪区一致：亚行偏移下最上面一行会越到搜索框区域，
@@ -489,6 +504,21 @@ public class TweakifyModConfigListWidget extends WidgetListConfigOptions {
 		}
 
 		this.hoveredWidget = hovered;
+	}
+
+	// 可视区裁剪矩形：同几何下复用同一 record（pushScissor 只读参数，不持有可变状态）。
+	private ScreenRectangle scissorRect(int clipHeight) {
+		int x = this.entriesLeft();
+		int y = this.entriesTop();
+		if (this.cachedScissor == null || x != this.cachedScissorX || y != this.cachedScissorY
+			|| this.browserEntryWidth != this.cachedScissorWidth || clipHeight != this.cachedScissorHeight) {
+			this.cachedScissor = new ScreenRectangle(x, y, this.browserEntryWidth, clipHeight);
+			this.cachedScissorX = x;
+			this.cachedScissorY = y;
+			this.cachedScissorWidth = this.browserEntryWidth;
+			this.cachedScissorHeight = clipHeight;
+		}
+		return this.cachedScissor;
 	}
 
 	// 配置条目使用加高布局，为双层标签留出第二行空间。

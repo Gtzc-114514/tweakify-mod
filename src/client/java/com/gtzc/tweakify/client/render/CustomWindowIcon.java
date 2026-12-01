@@ -37,12 +37,18 @@ public final class CustomWindowIcon {
 	private static long appliedModifiedTime = Long.MIN_VALUE;
 	private static String failedPath;
 	private static long failedModifiedTime = Long.MIN_VALUE;
+	// 文件时间戳检查的降频：路径未变时每 tick 做一次磁盘 stat 会持续触发
+	// 磁盘/杀软扫描（Windows 上开销明显）；降到每秒一次，路径变更仍立即生效。
+	private static final long MODIFIED_TIME_CHECK_INTERVAL_TICKS = 20L;
+	private static long tickCounter;
+	private static long lastModifiedCheckTick = -MODIFIED_TIME_CHECK_INTERVAL_TICKS;
 
 	private CustomWindowIcon() {
 	}
 
 	// 客户端 tick 入口：配置变化在下一 tick 生效。
 	public static void tick(Minecraft client) {
+		tickCounter++;
 		TweakifyModConfig config = TweakifyMod.config();
 		if (client == null) {
 			return;
@@ -66,22 +72,30 @@ public final class CustomWindowIcon {
 			return;
 		}
 		String trimmed = rawPath.trim();
-		if (customApplied && trimmed.equals(appliedPath)
-			&& currentModifiedTime(client, trimmed) == appliedModifiedTime) {
+		boolean sameAppliedPath = customApplied && trimmed.equals(appliedPath);
+		boolean sameFailedPath = trimmed.equals(failedPath);
+		// 同一路径且未到检查间隔：上次的结论仍然有效，直接跳过。
+		if ((sameAppliedPath || sameFailedPath)
+			&& tickCounter - lastModifiedCheckTick < MODIFIED_TIME_CHECK_INTERVAL_TICKS) {
 			return;
 		}
-		if (trimmed.equals(failedPath) && currentModifiedTime(client, trimmed) == failedModifiedTime) {
+		lastModifiedCheckTick = tickCounter;
+		long modifiedTime = currentModifiedTime(client, trimmed);
+		if (sameAppliedPath && modifiedTime == appliedModifiedTime) {
+			return;
+		}
+		if (sameFailedPath && modifiedTime == failedModifiedTime) {
 			return;
 		}
 		if (applyCustomIcon(client, window, trimmed)) {
 			customApplied = true;
 			appliedPath = trimmed;
-			appliedModifiedTime = currentModifiedTime(client, trimmed);
+			appliedModifiedTime = modifiedTime;
 			failedPath = null;
 			failedModifiedTime = Long.MIN_VALUE;
 		} else {
 			failedPath = trimmed;
-			failedModifiedTime = currentModifiedTime(client, trimmed);
+			failedModifiedTime = modifiedTime;
 		}
 	}
 

@@ -147,14 +147,22 @@ public final class TweakifyModConfigOptions implements IConfigHandler {
 	@SuppressWarnings({"rawtypes", "unchecked"})
 	private static void registerValueChangeCallback(IConfigBase option) {
 		if (option instanceof ConfigBase base) {
-			base.setValueChangeCallback(ignored -> syncAndSave(option));
+			base.setValueChangeCallback(ignored -> {
+				if (option instanceof IConfigBoolean) {
+					TOGGLE_CHANGE_REVISION.incrementAndGet();
+				}
+				syncAndSave(option);
+			});
 		}
 	}
 
 	// 三个预设互斥：开启一个时关闭其他两个，再统一同步并保存。
 	@SuppressWarnings({"rawtypes", "unchecked"})
 	private static void registerPresetCallback(ConfigBoolean preset) {
-		((ConfigBase) preset).setValueChangeCallback(ignored -> onHighlightPresetChanged(preset));
+		((ConfigBase) preset).setValueChangeCallback(ignored -> {
+			TOGGLE_CHANGE_REVISION.incrementAndGet();
+			onHighlightPresetChanged(preset);
+		});
 	}
 
 	// 高亮分组的 prettyName 使用 highlight 前缀：按目录中的分组结构判断，不再手写一份名单。
@@ -184,6 +192,14 @@ public final class TweakifyModConfigOptions implements IConfigHandler {
 
 	// 布尔开关配置项，供配置界面统计“总数/可用/已修改/已禁用”（由 ALL_OPTIONS 派生）。
 	public static final ImmutableList<IConfigBoolean> TOGGLE_OPTIONS = collectToggles();
+
+	// 布尔开关变更序号：开关值变化（含重置/快捷键/预设互斥）与全量同步时自增；
+	// 配置界面脚注等只读派生数据据此按需重算，不必每帧遍历全部开关。
+	private static final AtomicLong TOGGLE_CHANGE_REVISION = new AtomicLong();
+
+	public static long toggleChangeRevision() {
+		return TOGGLE_CHANGE_REVISION.get();
+	}
 
 	private static ImmutableList<IConfigBoolean> collectToggles() {
 		ImmutableList.Builder<IConfigBoolean> builder = ImmutableList.builder();
@@ -496,6 +512,8 @@ public final class TweakifyModConfigOptions implements IConfigHandler {
 		if (syncing || !TweakifyMod.isConfigLoaded()) {
 			return;
 		}
+		// 全量同步可能把多项开关写回配置：让开关统计重新取一次。
+		TOGGLE_CHANGE_REVISION.incrementAndGet();
 		TweakifyModConfig config = TweakifyMod.config();
 		syncing = true;
 		try {

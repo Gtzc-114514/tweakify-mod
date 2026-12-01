@@ -64,6 +64,22 @@ public final class CameraMotion {
 				config.functions.cameraMotionThirdPerson);
 		}
 
+		// 缓存键：9 个开关压进低 9 位，强度整体放到高位（long 能无损装下 int）。
+		// 与 fromConfig 同处维护：新增/删除字段时必须同步这里，单测会逐项校验。
+		public static long cacheKey(TweakifyModConfig config) {
+			long mask = 0L;
+			mask |= config.functions.cameraMotionTurningRoll ? 1L : 0L;
+			mask |= config.functions.cameraMotionStrafingRoll ? 1L << 1 : 0L;
+			mask |= config.functions.cameraMotionForwardPitch ? 1L << 2 : 0L;
+			mask |= config.functions.cameraMotionVerticalPitch ? 1L << 3 : 0L;
+			mask |= config.functions.cameraMotionIdleSway ? 1L << 4 : 0L;
+			mask |= config.functions.cameraMotionScreenShake ? 1L << 5 : 0L;
+			mask |= config.functions.cameraMotionMouseSmoothing ? 1L << 6 : 0L;
+			mask |= config.functions.cameraMotionFirstPerson ? 1L << 7 : 0L;
+			mask |= config.functions.cameraMotionThirdPerson ? 1L << 8 : 0L;
+			return ((long) config.functions.cameraMotionIntensity << 9) | mask;
+		}
+
 		public double scale() {
 			return Math.clamp(this.intensityPercent,
 				TweakifyModConfig.MIN_CAMERA_MOTION_INTENSITY,

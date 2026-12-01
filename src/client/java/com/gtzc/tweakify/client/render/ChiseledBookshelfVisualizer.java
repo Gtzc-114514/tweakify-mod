@@ -17,6 +17,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -80,9 +81,15 @@ public final class ChiseledBookshelfVisualizer {
 	private ChiseledBookshelfVisualizer() {
 	}
 
-	// 槽位内容 + 占用状态的不可变快照。
-	private record Target(BlockPos pos, int hoveredSlot, ItemStack[] stacks, boolean[] occupied) {
-		static final Target EMPTY = new Target(null, -1, new ItemStack[0], new boolean[0]);
+	// 槽位内容 + 占用状态 + 准星格标签的不可变快照。
+	// 标签文字在 tick 构建为字形序列，渲染帧不再每帧重建 Component 列表。
+	private record Target(BlockPos pos, int hoveredSlot, ItemStack[] stacks, boolean[] occupied,
+			List<LabelLine> labels) {
+		static final Target EMPTY = new Target(null, -1, new ItemStack[0], new boolean[0], List.of());
+	}
+
+	// 已经转换好视觉顺序的一行标签。
+	private record LabelLine(FormattedCharSequence text, int color) {
 	}
 
 	private record ServerSnapshot(BlockPos pos, ResourceKey<Level> dimension, ItemStack[] stacks) {
@@ -122,9 +129,11 @@ public final class ChiseledBookshelfVisualizer {
 		}
 		boolean[] occupied = occupiedSlots(state);
 		OptionalInt hovered = bookshelf.getHitSlot(blockHit, state.getValue(ChiseledBookShelfBlock.FACING));
+		int hoveredSlot = hovered.isPresent() ? hovered.getAsInt() : -1;
 		ItemStack[] stacks = knownStacks(client, pos);
-		target = new Target(pos.immutable(), hovered.isPresent() ? hovered.getAsInt() : -1,
-			stacks, occupied);
+		// 标签内容本来就只随 tick 更新：在 tick 一次性建好并预转字形序列，渲染帧只读。
+		target = new Target(pos.immutable(), hoveredSlot, stacks, occupied,
+			buildLabels(functions, hoveredSlot, stacks, occupied));
 		requestServerSnapshot(client, pos, occupied);
 	}
 
@@ -299,33 +308,45 @@ public final class ChiseledBookshelfVisualizer {
 				graphics.centeredText(client.font, "?", x + SLOT_SIZE / 2, rowY + 5, UNKNOWN_COLOR);
 			}
 		}
-		drawSlotLabel(graphics, client, functions, current, centerX, rowY + SLOT_SIZE + LABEL_GAP);
+		drawSlotLabel(graphics, client, current, centerX, rowY + SLOT_SIZE + LABEL_GAP);
 	}
 
-	// 准星所指格子的书本名称；附魔书按子设置在名称下方追加附魔行。
-	private static void drawSlotLabel(GuiGraphicsExtractor graphics, Minecraft client, FunctionConfig functions,
-			Target current, int centerX, int labelY) {
-		int slot = current.hoveredSlot;
-		if (slot < 0 || slot >= SLOT_COUNT) {
-			return;
+	// 准星所指格子的标签：文字与颜色已在 tick 构建，这里只绘制预转换的字形序列。
+	private static void drawSlotLabel(GuiGraphicsExtractor graphics, Minecraft client, Target current,
+			int centerX, int labelY) {
+		int y = labelY;
+		for (LabelLine line : current.labels()) {
+			graphics.centeredText(client.font, line.text(), centerX, y, line.color());
+			y += LABEL_LINE_HEIGHT;
 		}
-		ItemStack stack = current.stacks.length > slot ? current.stacks[slot] : ItemStack.EMPTY;
-		boolean occupied = current.occupied.length > slot && current.occupied[slot];
+	}
+
+	// 构建标签行：名称 +（开关开启时）附魔行；未知内容用占位文案。
+	private static List<LabelLine> buildLabels(FunctionConfig functions, int hoveredSlot,
+			ItemStack[] stacks, boolean[] occupied) {
+		if (hoveredSlot < 0 || hoveredSlot >= SLOT_COUNT) {
+			return List.of();
+		}
+		ItemStack stack = hoveredSlot < stacks.length ? stacks[hoveredSlot] : ItemStack.EMPTY;
+		boolean slotOccupied = hoveredSlot < occupied.length && occupied[hoveredSlot];
 		List<Component> lines = new ArrayList<>();
 		if (!stack.isEmpty()) {
 			lines.add(stack.getHoverName());
 			if (functions.chiseledBookshelfVisualizerShowEnchantments) {
 				appendEnchantmentLines(stack, lines);
 			}
-		} else if (occupied) {
+		} else if (slotOccupied) {
 			lines.add(Component.translatable(UNKNOWN_CONTENT_KEY));
 		}
-		int y = labelY;
-		for (Component line : lines) {
-			int color = y == labelY ? NAME_COLOR : ENCHANTMENT_COLOR;
-			graphics.centeredText(client.font, line, centerX, y, color);
-			y += LABEL_LINE_HEIGHT;
+		if (lines.isEmpty()) {
+			return List.of();
 		}
+		List<LabelLine> result = new ArrayList<>(lines.size());
+		for (int index = 0; index < lines.size(); index++) {
+			result.add(new LabelLine(lines.get(index).getVisualOrderText(),
+				index == 0 ? NAME_COLOR : ENCHANTMENT_COLOR));
+		}
+		return List.copyOf(result);
 	}
 
 	static void appendEnchantmentLines(ItemStack stack, List<Component> lines) {

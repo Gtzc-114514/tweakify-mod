@@ -120,7 +120,8 @@ public abstract class CreativeModeInventoryGridMixin {
 		if (base < 0 || base >= items.size()) {
 			return;
 		}
-		Font font = Minecraft.getInstance().font;
+		boolean showItems = y < GRID_Y + GRID_HEIGHT;
+		Font font = showItems ? Minecraft.getInstance().font : null;
 		for (int column = 0; column < COLUMNS; column++) {
 			int index = base + column;
 			if (index >= items.size()) {
@@ -142,10 +143,14 @@ public abstract class CreativeModeInventoryGridMixin {
 			}
 			ItemStack stack = items.get(index);
 			if (!stack.isEmpty()) {
-				// 与真实行保持一致：展开的组图标同样按轮播物品绘制。
-				ItemStack shown = this.tweakify$previewIconStack(index, stack);
-				gui.item(shown, x, y);
-				gui.itemDecorations(font, shown, x, y);
+				// 未滚动时预告行正好落在裁剪区下沿：物品与装饰全部不可见，跳过 9 个物品渲染；
+				// 底纹与展开/收起标记仍画，保留与真实行一致的 1 像素重叠边框。
+				if (showItems) {
+					// 与真实行保持一致：展开的组图标同样按轮播物品绘制。
+					ItemStack shown = this.tweakify$previewIconStack(index, stack);
+					gui.item(shown, x, y);
+					gui.itemDecorations(font, shown, x, y);
+				}
 			}
 			if (expandedIcon) {
 				gui.blitSprite(RenderPipelines.GUI_TEXTURED, MINUS_SPRITE, x, y, MARKER_SIZE, MARKER_SIZE);

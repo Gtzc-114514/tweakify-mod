@@ -50,7 +50,7 @@ class AllMixinApplicationLoaderTest {
 	private static final String MIXIN_ANNOTATION = "Lorg/spongepowered/asm/mixin/Mixin;";
 	private static final String SENTINEL_TARGET =
 		"net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen";
-	private static final String SENTINEL_FIELD = "tweakify$lastConfigSignature";
+	private static final String SENTINEL_FIELD = "tweakify$lastCustomGroups";
 
 	// headless Loader JUnit 里无法加载的目标类：属于测试环境限制，按目标类跳过。
 	// 只放「确认与注入配置无关」的类，并在注释里写明失败原因。

@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -32,8 +31,8 @@ class LocatorCompassTest {
 		assertEquals(55, LocatorCompass.labelX(100, -30));
 		assertEquals(191, LocatorCompass.labelX(100, 60));
 		assertEquals(9, LocatorCompass.labelX(100, -60));
-		assertNull(LocatorCompass.labelX(100, 60.0001));
-		assertNull(LocatorCompass.labelX(100, -60.0001));
+		assertEquals(LocatorCompass.NO_LABEL_X, LocatorCompass.labelX(100, 60.0001));
+		assertEquals(LocatorCompass.NO_LABEL_X, LocatorCompass.labelX(100, -60.0001));
 	}
 
 	@Test

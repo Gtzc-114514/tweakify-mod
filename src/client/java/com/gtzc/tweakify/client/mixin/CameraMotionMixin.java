@@ -32,6 +32,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class CameraMotionMixin {
 	@Unique
 	private final CameraMotion.State tweakify$cameraMotion = new CameraMotion.State();
+	// 每帧复用的旋转/逆矩阵缓冲：相机运动开启时避免每帧新建 4 个 JOML 对象。
+	@Unique
+	private final Quaternionf tweakify$deltaRotation = new Quaternionf();
+	@Unique
+	private final Quaternionf tweakify$inverseRotation = new Quaternionf();
+	@Unique
+	private final Matrix4f tweakify$inverseMatrix = new Matrix4f();
+	// 设置项记录按 9 个布尔开关 + 强度缓存：配置不变时不重建。
+	@Unique
+	private CameraMotion.Settings tweakify$cachedSettings;
+	@Unique
+	private long tweakify$cachedSettingsKey;
 
 	@Inject(method = "extractRenderState", at = @At("TAIL"))
 	private void tweakify$applyCameraMotion(CameraRenderState state, DeltaTracker deltaTracker,
@@ -67,24 +79,38 @@ public class CameraMotionMixin {
 			deltaSeconds,
 			cameraX, cameraY, cameraZ);
 		CameraMotion.Offset offset = tweakify$cameraMotion.update(
-			input, CameraMotion.Settings.fromConfig(config));
+			input, this.tweakify$settingsFor(config));
 		if (offset.isZero()) {
 			return;
 		}
 		tweakify$applyOffset(state, offset);
 	}
 
+	// 设置项缓存：缓存键由 Settings.cacheKey 统一维护，与 fromConfig 的字段清单同处一处。
+	@Unique
+	private CameraMotion.Settings tweakify$settingsFor(TweakifyModConfig config) {
+		long key = CameraMotion.Settings.cacheKey(config);
+		CameraMotion.Settings cached = this.tweakify$cachedSettings;
+		if (cached != null && key == this.tweakify$cachedSettingsKey) {
+			return cached;
+		}
+		CameraMotion.Settings settings = CameraMotion.Settings.fromConfig(config);
+		this.tweakify$cachedSettings = settings;
+		this.tweakify$cachedSettingsKey = key;
+		return settings;
+	}
+
 	// 把三个轴的角度偏移合成一个局部旋转：orientation *= Rx * Ry * Rz，
 	// 视图矩阵左乘它的逆，保证渲染朝向与相机朝向严格一致。
 	@Unique
-	private static void tweakify$applyOffset(CameraRenderState state, CameraMotion.Offset offset) {
+	private void tweakify$applyOffset(CameraRenderState state, CameraMotion.Offset offset) {
 		if (state.orientation == null || state.viewRotationMatrix == null) {
 			return;
 		}
 		state.xRot += offset.pitch();
 		state.yRot += offset.yaw();
 
-		Quaternionf delta = new Quaternionf();
+		Quaternionf delta = this.tweakify$deltaRotation.identity();
 		if (offset.pitch() != 0.0f) {
 			delta.rotateX(offset.pitch() * Mth.DEG_TO_RAD);
 		}
@@ -96,7 +122,8 @@ public class CameraMotionMixin {
 		}
 		state.orientation.mul(delta);
 
-		Matrix4f inverse = new Matrix4f().rotation(new Quaternionf(delta).conjugate());
-		state.viewRotationMatrix.mulLocal(inverse);
+		Quaternionf inverseRotation = this.tweakify$inverseRotation.set(delta).conjugate();
+		this.tweakify$inverseMatrix.identity().rotation(inverseRotation);
+		state.viewRotationMatrix.mulLocal(this.tweakify$inverseMatrix);
 	}
 }

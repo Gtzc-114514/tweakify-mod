@@ -3,6 +3,7 @@ package com.gtzc.tweakify.client.state;
 import com.gtzc.tweakify.TweakifyMod;
 import com.gtzc.tweakify.config.TweakifyModConfig;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.AbstractBedBlock;
 import net.minecraft.world.level.block.ChestBlock;
@@ -15,11 +16,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Supplier;
 
 /**
  * 连接方块轮廓：把门、床、双箱、双层植物等由多个方块组成的整体合并成一个轮廓，
@@ -33,6 +32,19 @@ public final class ConnectedBlockOutlineState {
 	// 合并形状缓存：键包含准星方块、邻居状态、世界/玩家身份与门高度配置；
 	// 小 LRU 足够（同一时刻只有一个准星目标），不持有世界或玩家引用。
 	private static final MergedShapeCache CACHE = new MergedShapeCache();
+	// 邻居坐标复用：准星连续多帧指向同一方块时避免每帧创建 BlockPos。
+	// 仅客户端渲染线程访问（准星轮廓提取）：不做同步。
+	private static final BlockPos.MutableBlockPos NEIGHBOR = new BlockPos.MutableBlockPos();
+	// 上一次命中的快速路径：目标、邻居状态与门高度开关都不变时直接返回上次结果，
+	// 避免每帧组装邻居列表、缓存键与构建 lambda。只保存坐标/状态，不持有世界引用。
+	private static boolean lastShapeKnown;
+	private static int lastLevelIdentity;
+	private static int lastPlayerIdentity;
+	private static long lastPackedPos;
+	private static BlockState lastState;
+	private static BlockState lastNeighborState;
+	private static boolean lastDoorFullHeight;
+	private static VoxelShape lastShape;
 
 	private ConnectedBlockOutlineState() {
 	}
@@ -59,25 +71,41 @@ public final class ConnectedBlockOutlineState {
 	}
 
 	// 与当前方块构成整体的相邻位置；不查世界，只依据方块状态。
+	// 复用 NEIGHBOR 只是为了少一次分配；本类与缓存一样仅渲染线程访问。
 	public static List<BlockPos> connectedPositions(BlockState state, BlockPos pos) {
 		if (!isSupported(state)) {
 			return List.of();
 		}
+		return neighborPosition(state, pos, NEIGHBOR) ? List.of(NEIGHBOR.immutable()) : List.of();
+	}
+
+	// 邻居位置：所有受支持方块最多一个连接位置；写入调用方给的复用坐标。
+	// 返回 false 表示没有连接位置（例如独立单箱）。
+	static boolean neighborPosition(BlockState state, BlockPos pos, BlockPos.MutableBlockPos out) {
 		if (state.getBlock() instanceof DoorBlock) {
-			return List.of(otherHalf(state.getValue(DoorBlock.HALF), pos));
+			out.setWithOffset(pos, state.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER
+				? Direction.UP : Direction.DOWN);
+			return true;
 		}
 		if (state.getBlock() instanceof AbstractBedBlock) {
-			return List.of(pos.relative(AbstractBedBlock.getConnectedDirection(state)));
+			out.setWithOffset(pos, AbstractBedBlock.getConnectedDirection(state));
+			return true;
 		}
 		if (state.getBlock() instanceof ChestBlock) {
-			return state.getValue(ChestBlock.TYPE) == ChestType.SINGLE
-				? List.of()
-				: List.of(ChestBlock.getConnectedBlockPos(pos, state));
+			ChestType type = state.getValue(ChestBlock.TYPE);
+			if (type == ChestType.SINGLE) {
+				return false;
+			}
+			// 双箱的连接位置 = 朝向按左右类型旋转后的相邻格（与原版 getConnectedBlockPos 等价）。
+			out.setWithOffset(pos, ChestBlock.getConnectedDirection(state));
+			return true;
 		}
 		if (state.getBlock() instanceof DoublePlantBlock) {
-			return List.of(otherHalf(state.getValue(DoublePlantBlock.HALF), pos));
+			out.setWithOffset(pos, state.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.LOWER
+				? Direction.UP : Direction.DOWN);
+			return true;
 		}
-		return List.of();
+		return false;
 	}
 
 	// 合并后的轮廓；没有可合并的相邻方块时返回 null，调用方保留原轮廓。
@@ -94,26 +122,52 @@ public final class ConnectedBlockOutlineState {
 			return null;
 		}
 		BlockPos immutablePos = pos.immutable();
-		List<Neighbor> neighbors = neighbors(state, immutablePos, level);
 		boolean doorFullHeight = doorFullHeightEnabled();
-		CacheKey key = new CacheKey(System.identityHashCode(level), playerIdentity, immutablePos,
-			state, neighbors, doorFullHeight);
-		return CACHE.get(key, () -> computeMergedShape(state, immutablePos, level, neighbors,
-			doorFullHeight));
+		int levelIdentity = System.identityHashCode(level);
+		long packedPos = immutablePos.asLong();
+		// 邻居状态既参与快速路径命中判定，也用于组装缓存键；
+		// 方块更新（邻居变化）必须让快速路径失效。
+		BlockState neighborState = neighborState(state, immutablePos, level);
+		if (lastShapeKnown && levelIdentity == lastLevelIdentity && playerIdentity == lastPlayerIdentity
+			&& packedPos == lastPackedPos && state == lastState
+			&& neighborState == lastNeighborState && doorFullHeight == lastDoorFullHeight) {
+			return lastShape;
+		}
+		// 邻居坐标在快速路径未命中时才固化：同一方块连续多帧只分配一次。
+		BlockPos neighborPos = neighborState == null ? null : NEIGHBOR.immutable();
+		VoxelShape shape = lookupOrBuild(state, immutablePos, level, neighborState, neighborPos,
+			levelIdentity, playerIdentity, doorFullHeight);
+		lastShapeKnown = true;
+		lastLevelIdentity = levelIdentity;
+		lastPlayerIdentity = playerIdentity;
+		lastPackedPos = packedPos;
+		lastState = state;
+		lastNeighborState = neighborState;
+		lastDoorFullHeight = doorFullHeight;
+		lastShape = shape;
+		return shape;
 	}
 
-	// 先读取邻居状态：它既参与缓存键（方块更新时失效），也供重建直接复用。
-	private static List<Neighbor> neighbors(BlockState state, BlockPos pos, BlockGetter level) {
-		List<BlockPos> positions = connectedPositions(state, pos);
-		if (positions.isEmpty()) {
-			return List.of();
+	// 邻居状态：没有连接位置时返回 null；否则读取该位置的方块状态（空气也是有效状态）。
+	private static BlockState neighborState(BlockState state, BlockPos pos, BlockGetter level) {
+		return neighborPosition(state, pos, NEIGHBOR) ? level.getBlockState(NEIGHBOR) : null;
+	}
+
+	// 缓存查找：未命中时重建并写入；未命中只发生在目标/邻居/配置变化时。
+	private static VoxelShape lookupOrBuild(BlockState state, BlockPos pos, BlockGetter level,
+			BlockState neighborState, BlockPos neighborPos, int levelIdentity, int playerIdentity,
+			boolean doorFullHeight) {
+		List<Neighbor> neighbors = neighborState == null
+			? List.of()
+			: List.of(new Neighbor(neighborPos, neighborState));
+		CacheKey key = new CacheKey(levelIdentity, playerIdentity, pos, state, neighbors, doorFullHeight);
+		MergedShapeCache.CachedShape cached = CACHE.get(key);
+		if (cached != null) {
+			return cached.shape();
 		}
-		List<Neighbor> neighbors = new ArrayList<>(positions.size());
-		for (BlockPos other : positions) {
-			BlockPos immutable = other.immutable();
-			neighbors.add(new Neighbor(immutable, level.getBlockState(immutable)));
-		}
-		return List.copyOf(neighbors);
+		VoxelShape built = computeMergedShape(state, pos, level, neighbors, doorFullHeight);
+		CACHE.put(key, built);
+		return built;
 	}
 
 	// 无缓存重建：与原实现等价，只是邻居状态由调用方传入。
@@ -142,10 +196,6 @@ public final class ConnectedBlockOutlineState {
 			mergedAny = true;
 		}
 		return mergedAny ? merged : null;
-	}
-
-	private static BlockPos otherHalf(DoubleBlockHalf half, BlockPos pos) {
-		return half == DoubleBlockHalf.LOWER ? pos.above() : pos.below();
 	}
 
 	// 配置缺失时保持 2 格视觉高度（旧行为）。
@@ -198,9 +248,17 @@ public final class ConnectedBlockOutlineState {
 		return false;
 	}
 
-	// 包私有：测试之间清空缓存，避免跨用例互相影响。
+	// 包私有：测试之间清空缓存与快速路径，避免跨用例互相影响。
 	static void resetCacheForTest() {
 		CACHE.clear();
+		lastShapeKnown = false;
+		lastLevelIdentity = 0;
+		lastPlayerIdentity = 0;
+		lastPackedPos = 0L;
+		lastState = null;
+		lastNeighborState = null;
+		lastDoorFullHeight = false;
+		lastShape = null;
 	}
 
 	private record Neighbor(BlockPos pos, BlockState state) {
@@ -223,14 +281,12 @@ public final class ConnectedBlockOutlineState {
 				}
 			};
 
-		VoxelShape get(CacheKey key, Supplier<VoxelShape> builder) {
-			CachedShape cached = this.entries.get(key);
-			if (cached != null) {
-				return cached.shape();
-			}
-			VoxelShape built = builder.get();
-			this.entries.put(key, new CachedShape(built));
-			return built;
+		CachedShape get(CacheKey key) {
+			return this.entries.get(key);
+		}
+
+		void put(CacheKey key, VoxelShape shape) {
+			this.entries.put(key, new CachedShape(shape));
 		}
 
 		void clear() {

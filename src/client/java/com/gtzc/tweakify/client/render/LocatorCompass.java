@@ -10,10 +10,13 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Style;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.Entity;
 
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 
 /**
  * 定位栏指南针，逐行对齐 {@code Haage001/locator-heads} 的 {@code LocatorHeadsClient}：
@@ -36,11 +39,20 @@ public final class LocatorCompass {
 	// 上移 6 后数字底边落在 H-31（字母字框顶），与字母墨迹留 1 像素空隙，且与字号无关。
 	public static final int LEVEL_TEXT_SHIFT = 6;
 	private static final int LABEL_X_OFFSET = -2;
+	// labelX 的“不可见”哨兵（水平坐标不会等于 Integer.MIN_VALUE）。
+	static final int NO_LABEL_X = Integer.MIN_VALUE;
 	private static final String[] CARDINALS = {"S", "W", "N", "E"};
 	private static final String[] COORDINATES = {"+Z", "-X", "-Z", "+X"};
+	// 字形序列只构建一次：标签固定 8 个，渲染帧不再做 String → 视觉顺序转换。
+	// 等价性依据：每个标签都含强 L 字符（拉丁字母），ICU 段落方向恒为 LTR 且为单 run，
+	// 因此 FormattedCharSequence.forward 与 Language.getVisualOrder 结果一致；
+	// 后续若改成纯数字/纯符号标签（无强方向字符），必须改用 getVisualOrder。
+	private static final FormattedCharSequence[] CARDINAL_TEXTS = labelTexts(CARDINALS);
+	private static final FormattedCharSequence[] COORDINATE_TEXTS = labelTexts(COORDINATES);
 	// Flashback 回放检测：与参考实现一样用反射，未安装时视为否；只查找一次。
+	// 用 MethodHandle 而不是 Method.invoke：每帧都要调用，Method.invoke 的参数数组/访问检查会累积开销。
 	private static final String FLASHBACK_CLASS = "com.moulberry.flashback.Flashback";
-	private static Method flashbackReplayMethod;
+	private static MethodHandle flashbackReplayMethod;
 	private static boolean flashbackLookupDone;
 
 	private LocatorCompass() {
@@ -72,13 +84,14 @@ public final class LocatorCompass {
 		float yaw = camera.getYRot();
 		int centerX = graphics.guiWidth() / 2;
 		int y = graphics.guiHeight() - COMPASS_Y_FROM_BOTTOM;
-		String[] labels = config.functions.locatorBarCompassCoordinates ? COORDINATES : CARDINALS;
+		FormattedCharSequence[] labels = config.functions.locatorBarCompassCoordinates
+			? COORDINATE_TEXTS : CARDINAL_TEXTS;
 		int rgb = LocatorHeadColor.rgbOf(config.functions.locatorBarCompassColor);
 		boolean shadow = config.functions.locatorBarCompassShadow;
 		for (int index = 0; index < labels.length; index++) {
 			double angleDiff = angleDifference(yaw, index * 90.0);
-			Integer x = labelX(centerX, angleDiff);
-			if (x == null) {
+			int x = labelX(centerX, angleDiff);
+			if (x == NO_LABEL_X) {
 				continue;
 			}
 			drawLabel(graphics, client, labels[index], x + LABEL_X_OFFSET, y,
@@ -91,11 +104,9 @@ public final class LocatorCompass {
 		if (!flashbackLookupDone) {
 			flashbackLookupDone = true;
 			try {
-				Method method = Class.forName(FLASHBACK_CLASS).getMethod("isInReplay");
-				if (Modifier.isStatic(method.getModifiers())) {
-					flashbackReplayMethod = method;
-				}
-			} catch (ReflectiveOperationException | LinkageError ignored) {
+				flashbackReplayMethod = MethodHandles.publicLookup().findStatic(
+					Class.forName(FLASHBACK_CLASS), "isInReplay", MethodType.methodType(boolean.class));
+			} catch (ReflectiveOperationException | LinkageError | SecurityException ignored) {
 				flashbackReplayMethod = null;
 			}
 		}
@@ -103,8 +114,8 @@ public final class LocatorCompass {
 			return false;
 		}
 		try {
-			return Boolean.TRUE.equals(flashbackReplayMethod.invoke(null));
-		} catch (ReflectiveOperationException | LinkageError ignored) {
+			return (boolean) flashbackReplayMethod.invokeExact();
+		} catch (Throwable ignored) {
 			return false;
 		}
 	}
@@ -134,10 +145,11 @@ public final class LocatorCompass {
 		return diff;
 	}
 
-	// 超出可视范围返回 null；否则给出该方位字母的水平坐标。
-	static Integer labelX(int centerX, double angleDiff) {
+	// 超出可视范围返回哨兵；否则给出该方位字母的水平坐标。
+	// 每帧最多 4 次：用 int 哨兵避免 Integer 装箱。
+	static int labelX(int centerX, double angleDiff) {
 		if (Math.abs(angleDiff) > HALF_FOV_DEGREES) {
-			return null;
+			return NO_LABEL_X;
 		}
 		return centerX + (int) ((angleDiff / HALF_FOV_DEGREES) * HALF_WIDTH);
 	}
@@ -148,7 +160,16 @@ public final class LocatorCompass {
 		return (int) ((1.0 - distance * 0.5) * 255.0);
 	}
 
-	private static void drawLabel(GuiGraphicsExtractor graphics, Minecraft client, String label,
+	// 静态标签 → 字形序列。
+	private static FormattedCharSequence[] labelTexts(String[] labels) {
+		FormattedCharSequence[] texts = new FormattedCharSequence[labels.length];
+		for (int index = 0; index < labels.length; index++) {
+			texts[index] = FormattedCharSequence.forward(labels[index], Style.EMPTY);
+		}
+		return texts;
+	}
+
+	private static void drawLabel(GuiGraphicsExtractor graphics, Minecraft client, FormattedCharSequence label,
 								  int x, int y, int alpha, int rgb, boolean shadow) {
 		if (alpha <= 0) {
 			return;

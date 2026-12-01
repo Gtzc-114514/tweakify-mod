@@ -44,8 +44,8 @@ public final class EffectDurationFormatter {
 		return alwaysSeconds ? formatSeconds(ticks) : format(ticks);
 	}
 
-	// 向上取整的剩余秒数，保证效果仍存在时不会提前显示 0。
-	private static int totalSeconds(int ticks) {
+	// 向上取整的剩余秒数，保证效果仍存在时不会提前显示 0；布局签名与文本格式共用同一取整规则。
+	static int totalSeconds(int ticks) {
 		return Math.max(0, (int) Math.ceil(Math.max(0, ticks) / (double) TICKS_PER_SECOND));
 	}
 

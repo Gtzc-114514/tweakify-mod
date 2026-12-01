@@ -30,7 +30,7 @@ class CreativeModeInventoryGroupingMixinLoaderTest {
 		Class<?> screen = Class.forName(
 			"net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen", false,
 			CreativeModeInventoryGroupingMixinLoaderTest.class.getClassLoader());
-		assertTrue(hasField(screen, "tweakify$lastConfigSignature"),
+		assertTrue(hasField(screen, "tweakify$lastCustomGroups"),
 			"CreativeModeInventoryGroupingMixin 的 @Unique 字段未被织入");
 		assertTrue(hasMethod(screen, "containerTick"),
 			"Mixin 目标方法 containerTick 不存在");

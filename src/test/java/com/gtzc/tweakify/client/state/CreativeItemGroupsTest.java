@@ -25,11 +25,9 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -620,25 +618,46 @@ class CreativeItemGroupsTest {
 		assertFalse(CreativeItemGroups.needsContentRefreshOnConfigChange(CreativeModeTab.Type.INVENTORY));
 	}
 
-	// 配置签名逐项覆盖：必需字段各自变化都必须重建，轮播开关不参与签名。
+	// 配置变更检测逐项覆盖：必需字段各自变化都必须重建，轮播开关不参与比较。
 	@Test
-	void configSignatureTracksGroupingFieldsOnly() {
-		String base = signatureAfter(config -> {
-		});
+	void groupingConfigChangeCoversGroupingFieldsOnly() {
+		TweakifyModConfig baseline = new TweakifyModConfig();
+		boolean itemGroups = baseline.functions.itemGroups;
+		String sort = baseline.functions.itemGroupsSort;
+		boolean addAll = baseline.functions.itemGroupsAddAll;
+		List<String> customGroups = List.copyOf(baseline.getStringListReadOnly(
+			TweakifyModConfig.CUSTOM_ITEM_GROUPS_FIELD));
+		assertFalse(CreativeItemGroups.groupingConfigChanged(baseline, itemGroups, sort, addAll, customGroups),
+			"未修改时必须判定为未变化");
 
-		assertNotEquals(base, signatureAfter(config -> config.functions.itemGroups = true),
+		TweakifyModConfig toggled = new TweakifyModConfig();
+		toggled.functions.itemGroups = !itemGroups;
+		assertTrue(CreativeItemGroups.groupingConfigChanged(toggled, itemGroups, sort, addAll, customGroups),
 			"总开关必须触发重建");
-		assertNotEquals(base, signatureAfter(config -> config.functions.itemGroupsAddAll = false),
+
+		TweakifyModConfig addAllConfig = new TweakifyModConfig();
+		addAllConfig.functions.itemGroupsAddAll = !addAll;
+		assertTrue(CreativeItemGroups.groupingConfigChanged(addAllConfig, itemGroups, sort, addAll, customGroups),
 			"默认组开关必须触发重建");
-		assertNotEquals(base, signatureAfter(
-				config -> config.functions.itemGroupsSort = TweakifyModConfig.ITEM_GROUP_SORT_ALPHABETICAL),
+
+		TweakifyModConfig sortConfig = new TweakifyModConfig();
+		sortConfig.functions.itemGroupsSort = TweakifyModConfig.ITEM_GROUP_SORT_ALPHABETICAL.equals(sort)
+			? TweakifyModConfig.ITEM_GROUP_SORT_DEFAULT : TweakifyModConfig.ITEM_GROUP_SORT_ALPHABETICAL;
+		assertTrue(CreativeItemGroups.groupingConfigChanged(sortConfig, itemGroups, sort, addAll, customGroups),
 			"排序必须触发重建");
-		assertNotEquals(base, signatureAfter(config -> config.setStringList(
-			TweakifyModConfig.CUSTOM_ITEM_GROUPS_FIELD, List.of("minecraft:building_blocks|A|dirt"))),
+
+		TweakifyModConfig groupsConfig = new TweakifyModConfig();
+		groupsConfig.setStringList(TweakifyModConfig.CUSTOM_ITEM_GROUPS_FIELD,
+			List.of("minecraft:building_blocks|A|dirt"));
+		assertTrue(CreativeItemGroups.groupingConfigChanged(groupsConfig, itemGroups, sort, addAll, customGroups),
 			"自定义组必须触发重建");
-		assertEquals(base, signatureAfter(config -> config.functions.itemGroupsShowItems = true),
+
+		TweakifyModConfig rotateConfig = new TweakifyModConfig();
+		rotateConfig.functions.itemGroupsShowItems = !rotateConfig.functions.itemGroupsShowItems;
+		assertFalse(CreativeItemGroups.groupingConfigChanged(rotateConfig, itemGroups, sort, addAll, customGroups),
 			"轮播开关不触发重建");
-		assertEquals("", CreativeItemGroups.configSignature(null));
+
+		assertFalse(CreativeItemGroups.groupingConfigChanged(null, itemGroups, sort, addAll, customGroups));
 	}
 
 	// 告警谓词：先归一化再分类；分类页受支持，搜索/快捷栏/背包与未注册 ID 需要告警。
@@ -981,13 +1000,6 @@ class CreativeItemGroupsTest {
 	private static CreativeItemGroups.GroupDefinition definition(String name, List<String> contained,
 																 List<String> excluded) {
 		return new CreativeItemGroups.GroupDefinition(name, TAB, contained, excluded, List.of());
-	}
-
-	// 每个用例从一份全新配置出发，避免逐项切换时互相干扰。
-	private static String signatureAfter(Consumer<TweakifyModConfig> mutation) {
-		TweakifyModConfig config = new TweakifyModConfig();
-		mutation.accept(config);
-		return CreativeItemGroups.configSignature(config);
 	}
 
 	private static ItemStack stack(Item item) {

@@ -19,6 +19,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
@@ -733,16 +734,19 @@ public final class CreativeItemGroups {
 		return config.getStringList(TweakifyModConfig.CUSTOM_ITEM_GROUPS_FIELD);
 	}
 
-	// 配置签名：只包含会影响分组结果的项。轮播开关只影响渲染，不参与签名，
-	// 切换时不应重建列表，否则已展开的组会被收起。
-	public static String configSignature(TweakifyModConfig config) {
+	// 分组相关配置是否与上次快照不同：字段清单只在这里维护，
+	// containerTick 与单测共用同一实现，避免两处漂移。
+	// 只包含会影响分组结果的项：轮播开关仅影响渲染，切换时不应重建列表（否则已展开的组会被收起）。
+	public static boolean groupingConfigChanged(TweakifyModConfig config,
+			boolean lastItemGroups, String lastSort, boolean lastAddAll, List<String> lastCustomGroups) {
 		if (config == null) {
-			return "";
+			return false;
 		}
-		return config.functions.itemGroups + "|"
-			+ config.functions.itemGroupsSort + "|"
-			+ config.functions.itemGroupsAddAll + "|"
-			+ String.join("\n", config.getStringList(TweakifyModConfig.CUSTOM_ITEM_GROUPS_FIELD));
+		return config.functions.itemGroups != lastItemGroups
+			|| config.functions.itemGroupsAddAll != lastAddAll
+			|| !Objects.equals(config.functions.itemGroupsSort, lastSort)
+			|| !config.getStringListReadOnly(TweakifyModConfig.CUSTOM_ITEM_GROUPS_FIELD)
+				.equals(lastCustomGroups);
 	}
 
 	// 自定义组：tabId|组名|包含(逗号分隔)|排除|等价；至少需要前三个字段。

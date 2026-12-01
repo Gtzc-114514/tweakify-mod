@@ -4,6 +4,7 @@ import com.gtzc.tweakify.TweakifyMod;
 import com.gtzc.tweakify.client.state.ChatBetterState;
 import com.gtzc.tweakify.config.FunctionConfig;
 import com.gtzc.tweakify.config.TweakifyModConfig;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -11,10 +12,10 @@ import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.util.ARGB;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.PlayerSkin;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -29,12 +30,17 @@ import java.util.UUID;
 public final class ChatDecorRenderer {
 	// 时间戳颜色：比消息文字稍暗，避免与正文混淆。
 	private static final int TIMESTAMP_RGB = 0x9A9A9A;
+	// 同一帧内同一发送者只查一次玩家列表与皮肤：渲染线程专用，每帧清空复用。
+	// 用原始对象哈希表：clear() 只清内容不释放桶数组，重填时不再每帧分配节点/表。
+	private static final Map<UUID, PlayerSkin> FRAME_SKINS = new Object2ObjectOpenHashMap<>();
 
 	private ChatDecorRenderer() {
 	}
 
 	public static void render(GuiGraphicsExtractor graphics, Font font, List<GuiMessage.Line> lines, int scroll,
 			int perPage, ChatComponent.DisplayMode mode) {
+		// 每帧清空：即使本帧提前返回，也不让上一帧的皮肤引用跨帧滞留。
+		FRAME_SKINS.clear();
 		FunctionConfig functions = TweakifyMod.config().functions;
 		if (!functions.betterChat || (!functions.chatTimestamp && !functions.chatHeads) || lines.isEmpty()) {
 			return;
@@ -54,9 +60,10 @@ public final class ChatDecorRenderer {
 		float textOpacity = (float) (minecraft.options.chatOpacity().get() * 0.9 + 0.1);
 		boolean full = ChatBetterState.isFullFormat(functions.chatTimestampFormat);
 		int timestampWidth = functions.chatTimestamp
-			? font.width(ChatBetterState.sampleTimestamp(full)) : 0;
-		// 同一帧内同一发送者只查一次玩家列表与皮肤。
-		Map<UUID, PlayerSkin> skinCache = functions.chatHeads ? new HashMap<>() : Map.of();
+			? ChatBetterState.timestampWidth(font, full) : 0;
+		boolean heads = functions.chatHeads;
+		// 每帧一次：时区检查与语言变化后的时间戳字形缓存失效。
+		ChatBetterState.beginFrame();
 
 		graphics.pose().pushMatrix();
 		try {
@@ -75,22 +82,22 @@ public final class ChatDecorRenderer {
 				// 从背景左缘内边距开始，避开原版左侧的聊天标记竖条（-4 ~ -2）。
 				int x = 0;
 				if (functions.chatTimestamp) {
-					String timestamp = ChatBetterState.timestampOf(message, full);
+					FormattedCharSequence timestamp = ChatBetterState.timestampSequence(message, full);
 					if (timestamp != null) {
 						graphics.text(font, timestamp, x, textTop, ARGB.color(alpha, TIMESTAMP_RGB));
 					}
 					x += timestampWidth + 2;
 				}
-				if (functions.chatHeads) {
+				if (heads) {
 					UUID sender = ChatBetterState.senderOf(message);
 					PlayerSkin skin;
 					if (sender == null) {
 						skin = null;
-					} else if (skinCache.containsKey(sender)) {
-						skin = skinCache.get(sender);
+					} else if (FRAME_SKINS.containsKey(sender)) {
+						skin = FRAME_SKINS.get(sender);
 					} else {
 						skin = ChatBetterState.skinOf(sender);
-						skinCache.put(sender, skin);
+						FRAME_SKINS.put(sender, skin);
 					}
 					if (skin != null) {
 						PlayerFaceExtractor.extractRenderState(graphics, skin, x, textTop,

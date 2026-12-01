@@ -70,6 +70,9 @@ public final class SmoothScrollAnimator {
 		this.position += diff * factor;
 	}
 
+	// 每帧调用：行/偏移不变时复用上一条记录，避免每帧新建 Layout。
+	private Layout cachedLayout;
+
 	// 配置列表专用：把像素位置换算成“起始行 + 亚行像素偏移”。
 	public Layout layout(int entryHeight) {
 		int height = Math.max(1, entryHeight);
@@ -80,7 +83,14 @@ public final class SmoothScrollAnimator {
 			row++;
 			offset = 0;
 		}
-		return new Layout(Math.max(0, row), Math.max(0, offset));
+		int safeRow = Math.max(0, row);
+		int safeOffset = Math.max(0, offset);
+		if (this.cachedLayout != null && safeRow == this.cachedLayout.row()
+			&& safeOffset == this.cachedLayout.pixelOffset()) {
+			return this.cachedLayout;
+		}
+		this.cachedLayout = new Layout(safeRow, safeOffset);
+		return this.cachedLayout;
 	}
 
 	private static double clamp(double value, double max) {

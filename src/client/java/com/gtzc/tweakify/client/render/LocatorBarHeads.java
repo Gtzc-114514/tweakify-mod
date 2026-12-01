@@ -11,7 +11,10 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.resources.WaypointStyle;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -28,6 +31,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.ToIntFunction;
 
@@ -76,6 +80,8 @@ public final class LocatorBarHeads {
 	private static final String FILTER_SEPARATORS = "[,;:.]";
 	// 无描边时使用的哨兵值。
 	private static final int NO_BORDER = -1;
+	// 无队伍/无队伍颜色：teamRgb 的哨兵值（RGB 只有 24 位，不会与 -1 冲突）。
+	static final int NO_TEAM_RGB = -1;
 	// 参考实现按玩家名记录名字动画状态。
 	private static final Map<String, Long> NAME_FADE_START = new HashMap<>();
 	private static final Map<String, Boolean> NAME_FADE_IN = new HashMap<>();
@@ -136,7 +142,7 @@ public final class LocatorBarHeads {
 		if (skin == null) {
 			return DotResult.VANILLA;
 		}
-		Integer teamRgb = teamRgb(level, playerName);
+		int teamRgb = teamRgb(level, playerName);
 		drawHead(graphics, client, camera, waypoint, x, y, width, height, skin.body().texturePath(),
 			teamRgb, config, playerName, target, info.showHat());
 		return DotResult.HEAD;
@@ -159,7 +165,7 @@ public final class LocatorBarHeads {
 
 	private static void drawHead(GuiGraphicsExtractor graphics, Minecraft client, Entity camera,
 								 TrackedWaypoint waypoint, int x, int y, int width, int height,
-								 Identifier skin, Integer teamRgb, TweakifyModConfig config,
+								 Identifier skin, int teamRgb, TweakifyModConfig config,
 								 String playerName, Player target, boolean showHat) {
 		// 参考实现 Render Heads：关闭时整条圆点隐藏，只保留名字。
 		boolean renderHeads = config.functions.locatorBarHeadRenderHeads;
@@ -242,7 +248,8 @@ public final class LocatorBarHeads {
 		int textY = baseY + (int) (NAME_SLIDE_PIXELS * (1.0F - eased));
 		int alpha = (int) (NAME_ALPHA * eased);
 		if (alpha > 0) {
-			graphics.text(client.font, playerName, textX, textY, (alpha << 24) | (nameRgb & 0xFFFFFF), true);
+			graphics.text(client.font, nameText(client.font, playerName), textX, textY,
+				(alpha << 24) | (nameRgb & 0xFFFFFF), true);
 		}
 		if (!fadeIn && progress >= 1.0F) {
 			NAME_FADE_START.remove(playerName);
@@ -268,21 +275,40 @@ public final class LocatorBarHeads {
 		if (target == null || camera == null) {
 			return false;
 		}
-		Vec3 direction = target.position().subtract(camera.position());
-		if (direction.lengthSqr() < 1.0E-4) {
+		// 与 Vec3.subtract/lengthSqr/normalize/dot 逐步对应：不分配临时 Vec3，运算顺序保持一致。
+		Vec3 from = camera.position();
+		Vec3 to = target.position();
+		double dx = to.x - from.x;
+		double dy = to.y - from.y;
+		double dz = to.z - from.z;
+		double lengthSqr = dx * dx + dy * dy + dz * dz;
+		if (lengthSqr < 1.0E-4) {
 			return true;
 		}
-		return camera.getViewVector(1.0F).dot(direction.normalize()) >= LOOK_ANGLE_COS;
+		double length = Math.sqrt(lengthSqr);
+		// 与 Entity.getViewVector(1.0F) → calculateViewVector 逐步对应，避免临时 Vec3。
+		float xRot = camera.getViewXRot(1.0F);
+		float yRot = camera.getViewYRot(1.0F);
+		float pitch = xRot * 0.017453292F;
+		float yaw = -yRot * 0.017453292F;
+		float cosYaw = Mth.cos((double) yaw);
+		float sinYaw = Mth.sin((double) yaw);
+		float cosPitch = Mth.cos((double) pitch);
+		float sinPitch = Mth.sin((double) pitch);
+		double viewX = sinYaw * cosPitch;
+		double viewY = -sinPitch;
+		double viewZ = cosYaw * cosPitch;
+		return viewX * (dx / length) + viewY * (dy / length) + viewZ * (dz / length) >= LOOK_ANGLE_COS;
 	}
 
 	// 描边颜色：关闭或无有效样式时返回哨兵；跟随队伍但没有队伍时不画描边（与参考实现一致）。
-	static int resolveBorderRgb(TweakifyModConfig config, Integer teamRgb) {
+	static int resolveBorderRgb(TweakifyModConfig config, int teamRgb) {
 		String style = config.functions.locatorBarHeadBorder;
 		if (!LocatorHeadBorder.isVisible(style)) {
 			return NO_BORDER;
 		}
 		if (LocatorHeadBorder.followsTeam(style)) {
-			return teamRgb == null ? NO_BORDER : teamRgb & 0xFFFFFF;
+			return teamRgb == NO_TEAM_RGB ? NO_BORDER : teamRgb & 0xFFFFFF;
 		}
 		if (LocatorHeadBorder.usesStaticColor(style)) {
 			return LocatorHeadColor.rgbOf(config.functions.locatorBarHeadBorderColor);
@@ -292,9 +318,9 @@ public final class LocatorBarHeads {
 	}
 
 	// 名字颜色：跟随描边样式；关闭描边或无队伍时用白色（与参考实现一致）。
-	static int resolveNameRgb(TweakifyModConfig config, Integer teamRgb) {
+	static int resolveNameRgb(TweakifyModConfig config, int teamRgb) {
 		String style = config.functions.locatorBarHeadBorder;
-		if (LocatorHeadBorder.followsTeam(style) && teamRgb != null) {
+		if (LocatorHeadBorder.followsTeam(style) && teamRgb != NO_TEAM_RGB) {
 			return teamRgb & 0xFFFFFF;
 		}
 		if (LocatorHeadBorder.usesStaticColor(style)) {
@@ -303,16 +329,18 @@ public final class LocatorBarHeads {
 		return 0xFFFFFF;
 	}
 
-	// 队伍颜色：没有队伍或队伍没设颜色时返回 null（调用方回退白色）。
-	static Integer teamRgb(Level level, String playerName) {
+	// 队伍颜色：没有队伍或队伍没设颜色时返回 NO_TEAM_RGB（调用方回退白色）。
+	// 每帧每航点一次：Optional 字段只读，不走 map/orElse，避免 Optional 与装箱分配。
+	static int teamRgb(Level level, String playerName) {
 		if (level == null || playerName == null) {
-			return null;
+			return NO_TEAM_RGB;
 		}
 		PlayerTeam team = level.getScoreboard().getPlayersTeam(playerName);
 		if (team == null) {
-			return null;
+			return NO_TEAM_RGB;
 		}
-		return team.getColor().map(TeamColor::rgb).orElse(null);
+		Optional<TeamColor> color = team.getColor();
+		return color.isPresent() ? color.get().rgb() : NO_TEAM_RGB;
 	}
 
 	// 名单解析：每个条目内部再按分隔符切开，全部转小写便于忽略大小写比较。
@@ -339,9 +367,10 @@ public final class LocatorBarHeads {
 		if (names.isEmpty() || playerName == null) {
 			return false;
 		}
-		String lower = playerName.toLowerCase(Locale.ROOT);
+		// 名单解析时已统一转小写：equalsIgnoreCase 避免每个航点每帧再分配一个小写副本
+		// （玩家名是 ASCII 标识符，大小写折叠与 toLowerCase(Locale.ROOT) 等价）。
 		for (String name : names) {
-			if (name.equals(lower)) {
+			if (name.equalsIgnoreCase(playerName)) {
 				return true;
 			}
 		}
@@ -349,20 +378,23 @@ public final class LocatorBarHeads {
 	}
 
 	// 过滤判定：INCLUDE 只看包含名单，EXCLUDE 只看排除名单，ALL 不读任何名单（保留原短路）。
-	// 名单解析结果按内容缓存，配置列表内容变化时自动失效。
+	// 名单直接读配置的只读列表并按实例身份缓存：列表只在写入时整体替换，逐帧零复制零比较。
 	static boolean matchesFilter(TweakifyModConfig config, String filterMode, String playerName) {
 		boolean inIncluded = TweakifyModConfig.LOCATOR_HEAD_FILTER_INCLUDE.equals(filterMode)
-			&& containsName(INCLUDED_NAMES.parsed(config.getStringList(
-				TweakifyModConfig.LOCATOR_HEAD_INCLUDED_PLAYERS_FIELD)), playerName);
+			&& containsName(INCLUDED_NAMES.parsed(config.functions.getLocatorBarHeadIncludedPlayers()), playerName);
 		boolean inExcluded = TweakifyModConfig.LOCATOR_HEAD_FILTER_EXCLUDE.equals(filterMode)
-			&& containsName(EXCLUDED_NAMES.parsed(config.getStringList(
-				TweakifyModConfig.LOCATOR_HEAD_EXCLUDED_PLAYERS_FIELD)), playerName);
+			&& containsName(EXCLUDED_NAMES.parsed(config.functions.getLocatorBarHeadExcludedPlayers()), playerName);
 		return LocatorHeadFilter.allows(filterMode, inIncluded, inExcluded);
 	}
 
 	// 玩家名宽度按 Font 实例与名字缓存：定位栏每帧为每个航点测宽。
 	private static int nameWidth(Font font, String playerName) {
 		return NAME_WIDTHS.width(font, playerName);
+	}
+
+	// 玩家名字形序列：与宽度共用缓存，渲染帧不再做字符串转换。
+	private static FormattedCharSequence nameText(Font font, String playerName) {
+		return NAME_WIDTHS.text(font, playerName);
 	}
 
 	// 包私有：测试之间清空缓存，避免跨用例互相影响。
@@ -384,51 +416,77 @@ public final class LocatorBarHeads {
 		return NAME_FADE_START.size() + NAME_FADE_IN.size();
 	}
 
-	// 名单解析结果缓存：内容未变时复用已解析列表，配置变化时重新解析。
+	// 名单解析结果缓存：列表实例与体积均未变时复用已解析结果（配置写入整体替换实例）。
 	static final class NameListCache {
 		private List<String> source = List.of();
+		private int sourceSize;
 		private List<String> parsed = List.of();
 
 		List<String> parsed(List<String> entries) {
 			List<String> current = entries == null ? List.of() : entries;
-			// List.equals 先比引用：配置未变时只是一次引用比较；
-			// 内容变化（替换为新列表）时才重新 split/trim/toLowerCase。
-			if (current.equals(this.source)) {
+			// 生产路径传入配置里的同一个列表实例：身份相同且体积一致即未变化，零成本命中；
+			// 体积守卫防止“同实例原地 add/remove”绕过缓存；等值不同实例仍复用解析结果。
+			if (current == this.source && current.size() == this.sourceSize) {
 				return this.parsed;
 			}
-			this.source = List.copyOf(current);
-			this.parsed = splitNames(this.source);
+			if (current != this.source && current.equals(this.source)) {
+				this.source = current;
+				this.sourceSize = current.size();
+				return this.parsed;
+			}
+			this.source = current;
+			this.sourceSize = current.size();
+			this.parsed = splitNames(current);
 			return this.parsed;
 		}
 
 		void reset() {
 			this.source = List.of();
+			this.sourceSize = 0;
 			this.parsed = List.of();
 		}
 	}
 
-	// 玩家名宽度缓存：owner（生产为 Font）变化时整体失效；超出上限时淘汰一半。
+	// 玩家名宽度与字形序列缓存：定位栏每帧为每个航点测宽并绘制，
+	// 两者合并成一条记录，命中一次即可同时拿到宽度和可直接绘制的序列。
+	// owner 为资源重载纪元（Language 实例）：语言/字体包变化时整体失效。
 	static final class WidthCache {
+		private record NameMetrics(int width, FormattedCharSequence text) {
+		}
+
 		private Object owner;
-		private final Map<String, Integer> widths = new HashMap<>();
+		private final Map<String, NameMetrics> names = new HashMap<>();
 
 		int width(Font font, String name) {
-			ensureOwner(font);
-			Integer cached = this.widths.get(name);
+			// 宽度依赖字形，资源重载（含纯字体包）后必须重测；
+			// Minecraft.font 是 final 字段，只能用每次重载必换的 Language 实例作纪元。
+			ensureOwner(Language.getInstance());
+			NameMetrics cached = this.names.get(name);
 			if (cached != null) {
-				return cached;
+				return cached.width();
 			}
 			int width = font.width(name);
 			store(name, width);
 			return width;
 		}
 
+		// 名字字形序列：经当前语言的 bidi 重排，与宽度一起随资源重载失效。
+		FormattedCharSequence text(Font font, String name) {
+			ensureOwner(Language.getInstance());
+			NameMetrics cached = this.names.get(name);
+			if (cached != null) {
+				return cached.text();
+			}
+			store(name, font.width(name));
+			return this.names.get(name).text();
+		}
+
 		// 测试入口：不依赖真实 Font，用任意 owner 与测量函数走同一条缓存路径。
 		int widthForTest(Object owner, String name, ToIntFunction<String> measure) {
 			ensureOwner(owner);
-			Integer cached = this.widths.get(name);
+			NameMetrics cached = this.names.get(name);
 			if (cached != null) {
-				return cached;
+				return cached.width();
 			}
 			int width = measure.applyAsInt(name);
 			store(name, width);
@@ -438,34 +496,35 @@ public final class LocatorBarHeads {
 		private void ensureOwner(Object owner) {
 			if (owner != this.owner) {
 				this.owner = owner;
-				this.widths.clear();
+				this.names.clear();
 			}
 		}
 
 		private void store(String name, int width) {
-			if (this.widths.size() >= MAX_NAME_WIDTH_ENTRIES) {
+			if (this.names.size() >= MAX_NAME_WIDTH_ENTRIES) {
 				// 只淘汰一半：整体清空会让下一帧所有玩家名同时重算，造成周期性抖动。
-				Iterator<String> iterator = this.widths.keySet().iterator();
+				Iterator<String> iterator = this.names.keySet().iterator();
 				for (int i = 0; i < MAX_NAME_WIDTH_ENTRIES / 2 && iterator.hasNext(); i++) {
 					iterator.next();
 					iterator.remove();
 				}
 			}
-			this.widths.put(name, width);
+			this.names.put(name, new NameMetrics(width,
+				Language.getInstance().getVisualOrder(FormattedText.of(name))));
 		}
 
 		// 包私有：测试断言淘汰确实发生，而不是只看返回值仍然正确。
 		int sizeForTest() {
-			return this.widths.size();
+			return this.names.size();
 		}
 
 		boolean containsForTest(String name) {
-			return this.widths.containsKey(name);
+			return this.names.containsKey(name);
 		}
 
 		void reset() {
 			this.owner = null;
-			this.widths.clear();
+			this.names.clear();
 		}
 	}
 }

@@ -8,7 +8,10 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.PlayerSkin;
 
 import java.time.Instant;
@@ -33,15 +36,111 @@ public final class ChatBetterState {
 	private static final DateTimeFormatter FULL_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
 	private static final DateTimeFormatter SHORT_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
 
-	// 单条消息的全部附加状态：合并成一个记录，渲染每帧只查一次表。
+	// 单条消息的全部附加状态：合并成一个对象，渲染每帧只查一次表。
 	// baseText 缓存原始纯文本：压缩比较高频执行，避免反复拼接 Component 字符串。
-	private record MessageState(long receivedAt, int repeats, Component baseContent, String baseText, UUID sender) {
-		MessageState withSender(UUID sender) {
+	// 两个时间戳字符串在首次可见时格式化并缓存：同一行每帧都会绘制，
+	// 不能每帧重建 Instant/ZonedDateTime（聊天区每帧数十次格式化会成为分配热点）。
+	private static final class MessageState {
+		private final long receivedAt;
+		private final int repeats;
+		private final Component baseContent;
+		private final String baseText;
+		private final UUID sender;
+		private String shortStamp;
+		private String fullStamp;
+		// 字形序列缓存：GuiGraphicsExtractor.text(String) 每次调用都会重新做
+		// FormattedText.of + Language.getVisualOrder，聊天行每帧都要画时间戳，必须缓存。
+		private FormattedCharSequence shortStampText;
+		private FormattedCharSequence fullStampText;
+
+		private MessageState(long receivedAt, int repeats, Component baseContent, String baseText, UUID sender) {
+			this.receivedAt = receivedAt;
+			this.repeats = repeats;
+			this.baseContent = baseContent;
+			this.baseText = baseText;
+			this.sender = sender;
+		}
+
+		private MessageState withSender(UUID sender) {
 			return new MessageState(this.receivedAt, this.repeats, this.baseContent, this.baseText, sender);
+		}
+
+		private long receivedAt() {
+			return this.receivedAt;
+		}
+
+		private int repeats() {
+			return this.repeats;
+		}
+
+		private Component baseContent() {
+			return this.baseContent;
+		}
+
+		private String baseText() {
+			return this.baseText;
+		}
+
+		private UUID sender() {
+			return this.sender;
+		}
+
+		private String stamp(boolean full) {
+			String cached = full ? this.fullStamp : this.shortStamp;
+			if (cached == null) {
+				cached = formatTimestamp(this.receivedAt, full);
+				if (full) {
+					this.fullStamp = cached;
+				} else {
+					this.shortStamp = cached;
+				}
+			}
+			return cached;
+		}
+
+		// 时间戳字形序列：首次绘制时按当前语言做一次视觉顺序转换。
+		private FormattedCharSequence stampText(boolean full) {
+			FormattedCharSequence cached = full ? this.fullStampText : this.shortStampText;
+			if (cached == null) {
+				cached = Language.getInstance().getVisualOrder(FormattedText.of(stamp(full)));
+				if (full) {
+					this.fullStampText = cached;
+				} else {
+					this.shortStampText = cached;
+				}
+			}
+			return cached;
+		}
+
+		private void clearStamps() {
+			this.shortStamp = null;
+			this.fullStamp = null;
+			this.shortStampText = null;
+			this.fullStampText = null;
+		}
+
+		// 语言变化只丢弃字形序列，保留已格式化的时间戳字符串。
+		private void clearStampTexts() {
+			this.shortStampText = null;
+			this.fullStampText = null;
 		}
 	}
 
 	private static final Map<GuiMessage, MessageState> STATES = new IdentityHashMap<>();
+
+	// 系统时区在长会话中可能被修改（或跨夏令时）：每秒最多检查一次，变化时丢弃全部时间戳缓存。
+	private static final long ZONE_CHECK_INTERVAL_MILLIS = 1000L;
+	private static ZoneId cachedZone;
+	private static long zoneCheckedAtMillis;
+
+	// 时间戳列宽按字体与格式缓存；资源重载（含纯字体包）会替换 Language 实例，
+	// 宽度依赖真实字形，因此与序列一起随该实例失效。
+	private static Font cachedTimestampFont;
+	private static boolean cachedTimestampFull;
+	private static int cachedTimestampWidth = -1;
+	// 资源重载纪元：Language 实例每次客户端资源重载都会无条件更换；
+	// 字形序列（bidi 方向）与列宽（字形宽度）都依赖它，不能只看 Font 实例（Font 是 final 字段）。
+	private static Object cachedStampLanguage;
 
 	// 聊天包处理与消息入列在同一线程：包处理前暂存发送者，入列时取走。
 	private static UUID pendingSender;
@@ -112,15 +211,70 @@ public final class ChatBetterState {
 			previous == null ? null : previous.sender()));
 	}
 
-	public static String timestampOf(GuiMessage message, boolean full) {
+	// 时间戳列宽：按字体/格式缓存，但资源重载后必须重测（字体包会改变字形宽度）。
+	public static int timestampWidth(Font font, boolean full) {
+		ensureStampLanguage();
+		if (font == cachedTimestampFont && full == cachedTimestampFull && cachedTimestampWidth >= 0) {
+			return cachedTimestampWidth;
+		}
+		int width = font.width(sampleTimestamp(full));
+		cachedTimestampFont = font;
+		cachedTimestampFull = full;
+		cachedTimestampWidth = width;
+		return width;
+	}
+
+	// 时间戳字形序列：自带语言/资源包检查，不依赖调用方先调 beginFrame()。
+	public static FormattedCharSequence timestampSequence(GuiMessage message, boolean full) {
 		MessageState state = STATES.get(message);
-		return state == null ? null : formatTimestamp(state.receivedAt(), full);
+		if (state == null) {
+			return null;
+		}
+		ensureStampLanguage();
+		return state.stampText(full);
+	}
+
+	// 渲染帧入口：时区每秒检查一次，并处理语言/资源包变更。
+	public static void beginFrame() {
+		refreshZoneIfChanged();
+		ensureStampLanguage();
+	}
+
+	// 语言或资源包变化（Language 实例替换）时：丢掉字形序列，并让列宽下次重新测量。
+	private static void ensureStampLanguage() {
+		Object language = Language.getInstance();
+		if (language == cachedStampLanguage) {
+			return;
+		}
+		cachedStampLanguage = language;
+		cachedTimestampWidth = -1;
+		for (MessageState state : STATES.values()) {
+			state.clearStampTexts();
+		}
+	}
+
+	// 时区变化检测：1 秒最多读一次系统时区；变化时让已缓存的时间戳文本整体失效。
+	private static void refreshZoneIfChanged() {
+		long now = System.currentTimeMillis();
+		if (cachedZone != null && now - zoneCheckedAtMillis < ZONE_CHECK_INTERVAL_MILLIS) {
+			return;
+		}
+		zoneCheckedAtMillis = now;
+		ZoneId zone = ZoneId.systemDefault();
+		if (zone.equals(cachedZone)) {
+			return;
+		}
+		cachedZone = zone;
+		for (MessageState state : STATES.values()) {
+			state.clearStamps();
+		}
 	}
 
 	// 纯格式化：epoch 毫秒 → [HH:mm:ss] / [HH:mm]。
 	public static String formatTimestamp(long epochMillis, boolean full) {
+		ZoneId zone = cachedZone != null ? cachedZone : ZoneId.systemDefault();
 		DateTimeFormatter formatter = full ? FULL_FORMAT : SHORT_FORMAT;
-		return "[" + formatter.format(Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault())) + "]";
+		return "[" + formatter.format(Instant.ofEpochMilli(epochMillis).atZone(zone)) + "]";
 	}
 
 	// 测量用的等宽样本。
@@ -204,7 +358,7 @@ public final class ChatBetterState {
 			return 0;
 		}
 		int timestampWidth = functions.chatTimestamp
-			? font.width(sampleTimestamp(isFullFormat(functions.chatTimestampFormat))) : 0;
+			? timestampWidth(font, isFullFormat(functions.chatTimestampFormat)) : 0;
 		return decorWidth(functions.chatTimestamp, timestampWidth, functions.chatHeads);
 	}
 

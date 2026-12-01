@@ -26,6 +26,8 @@ Mixin hook active: <探针名>
 
 - 约定：探针放在 handler 方法体**首行**，位于 config 与功能开关判断**之前**；
 - 理由：否则功能关闭时探针不触发，失去「确认钩子活着」的意义；
+- **允许的前置快速判定**：只读的类型/环境判定（`instanceof`、`isClientSide()`、界面类型）可以放在探针之前，
+  它们不是功能开关，不影响「功能关闭时探针仍触发」；任何 `config.*` 与功能子开关判断仍必须在探针之后。
 - **例外（以实际代码为准）**：部分既有注入点把探针放在功能分支或计算之后，属于有意为之，
   它们的探针只证明「功能实际生效」，不证明「钩子已注入」：
   `AnvilMenuMixin`（3 处）、`LocalPlayerCutThroughMixin`、`MinecraftPickFluidBucketMixin`、

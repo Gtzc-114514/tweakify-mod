@@ -8,6 +8,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
@@ -52,7 +53,13 @@ final class SweepRangeRenderer {
 	private SweepRangeRenderer() {
 	}
 
-	record State(AABB targetBox, Vec3 attackCenter) {
+	// 每帧快照：目标框、球心、球体包围盒与开关/颜色都在 current() 里采样一次，
+	// hasXxx/drawXxx 只读快照。快照按帧新建（值语义）：提交节点可能在本帧稍后才执行，
+	// 不能让回调与下一次采样共享可变状态。
+	record State(AABB targetBox, double attackX, double attackY, double attackZ,
+				 AABB sphereBounds, boolean sphereEnabled, boolean wireframeEnabled,
+				 boolean faceEnabled, boolean faceSolidEnabled,
+				 int wireframeRgb, int faceRgb, int sphereRgb) {
 	}
 
 	// 手持剑时始终返回状态（至少显示球体）；准星命中生物、船或矿车时再附带目标框。
@@ -67,48 +74,56 @@ final class SweepRangeRenderer {
 			return null;
 		}
 		AABB playerBox = client.player.getBoundingBox();
-		Vec3 center = new Vec3(playerBox.getCenter().x, playerBox.minY + 0.05,
-			playerBox.getCenter().z);
+		// 与 AABB.getCenter() 逐位一致（Mth.lerp(0.5, min, max)），但不创建 Vec3。
+		double attackX = Mth.lerp(0.5, playerBox.minX, playerBox.maxX);
+		double attackY = playerBox.minY + 0.05;
+		double attackZ = Mth.lerp(0.5, playerBox.minZ, playerBox.maxZ);
 		Entity target = client.crosshairPickEntity;
 		boolean allowedTarget = target != null && target != client.player && target.isAlive()
 			&& !target.isRemoved()
 			&& (target instanceof LivingEntity
 				|| config.functions.sweepingViewVehicles
 				&& (target instanceof AbstractBoat || target instanceof AbstractMinecart));
-		State state;
-		if (!allowedTarget) {
-			state = new State(null, center);
-		} else {
-			AABB box = target.getBoundingBox().inflate(1.0, 0.25, 1.0);
-			state = new State(box, center);
+		AABB targetBox = null;
+		if (allowedTarget) {
+			// 与 AABB.inflate(1.0, 0.25, 1.0) 逐位一致。
+			AABB box = target.getBoundingBox();
+			targetBox = new AABB(box.minX - 1.0, box.minY - 0.25, box.minZ - 1.0,
+				box.maxX + 1.0, box.maxY + 0.25, box.maxZ + 1.0);
 		}
-		boolean sphere = toggle("sphere");
-		boolean targetBox = state.targetBox() != null;
-		boolean wireframe = targetBox && toggle("wireframe");
-		boolean face = targetBox && toggle("face");
-		boolean faceSolid = face && toggle("faceSolid");
+		boolean sphere = config.functions.sweepingViewSphere;
+		boolean wireframe = targetBox != null && config.functions.sweepingViewWireframe;
+		boolean face = targetBox != null && config.functions.sweepingViewFace;
+		boolean faceSolid = face && config.functions.sweepingViewFaceSolid;
+		State state = new State(targetBox, attackX, attackY, attackZ,
+			sphere ? new AABB(attackX - ATTACK_RADIUS, attackY - ATTACK_RADIUS, attackZ - ATTACK_RADIUS,
+				attackX + ATTACK_RADIUS, attackY + ATTACK_RADIUS, attackZ + ATTACK_RADIUS) : null,
+			sphere, wireframe, face, faceSolid,
+			rgbOf(config.functions.sweepingViewWireframeColor),
+			rgbOf(config.functions.sweepingViewFaceColor),
+			rgbOf(config.functions.sweepingViewSphereColor));
 		if (!loggedActive && (sphere || wireframe || face)) {
 			loggedActive = true;
 			TweakifyMod.LOGGER.info("Sweeping view state: sphere={}, wireframe={}, face={}, "
-				+ "faceSolid={}, targetBox={}", sphere, wireframe, face, faceSolid, targetBox);
+				+ "faceSolid={}, targetBox={}", sphere, wireframe, face, faceSolid, targetBox != null);
 		}
 		return state;
 	}
 
 	static boolean hasWireframe(State state) {
-		return state != null && state.targetBox() != null && toggle("wireframe");
+		return state != null && state.wireframeEnabled();
 	}
 
 	static boolean hasFace(State state) {
-		return state != null && state.targetBox() != null && toggle("face");
+		return state != null && state.faceEnabled();
 	}
 
 	static boolean hasSolidFace(State state) {
-		return hasFace(state) && toggle("faceSolid");
+		return state != null && state.faceSolidEnabled();
 	}
 
 	static boolean hasSphere(State state) {
-		return state != null && toggle("sphere");
+		return state != null && state.sphereEnabled();
 	}
 
 	static boolean hasVisible(State state, Frustum frustum) {
@@ -116,10 +131,10 @@ final class SweepRangeRenderer {
 			return false;
 		}
 		boolean boxVisible = state.targetBox() != null
-			&& (hasWireframe(state) || hasFace(state))
+			&& (state.wireframeEnabled() || state.faceEnabled())
 			&& (frustum == null || frustum.isVisible(state.targetBox()));
-		boolean sphereVisible = hasSphere(state)
-			&& (frustum == null || frustum.isVisible(sphereBounds(state)));
+		boolean sphereVisible = state.sphereEnabled() && state.sphereBounds() != null
+			&& (frustum == null || frustum.isVisible(state.sphereBounds()));
 		return boxVisible || sphereVisible;
 	}
 
@@ -128,7 +143,7 @@ final class SweepRangeRenderer {
 			return;
 		}
 		drawBoxLines(vertices, pose, state.targetBox(), camera,
-			withAlpha(LINE_ALPHA, color("wireframe")));
+			withAlpha(LINE_ALPHA, state.wireframeRgb()));
 	}
 
 	// 面框使用网格线填充：Vulkan/Vitrail 对自定义 DEBUG_FILLED_BOX 管线支持不可靠，
@@ -138,7 +153,7 @@ final class SweepRangeRenderer {
 			return;
 		}
 		drawFaceGrid(vertices, pose, state.targetBox(), camera,
-			withAlpha(FACE_GRID_ALPHA, color("face")));
+			withAlpha(FACE_GRID_ALPHA, state.faceRgb()));
 	}
 
 	// 实心四边形面框：可选，走原版 debugFilledBox/OIT，Vulkan 下可能不可见。
@@ -147,33 +162,24 @@ final class SweepRangeRenderer {
 			return;
 		}
 		drawBoxFilled(vertices, pose, state.targetBox(), camera,
-			withAlpha(FILL_ALPHA, color("face")));
+			withAlpha(FILL_ALPHA, state.faceRgb()));
 	}
 
 	static void drawSphereLines(VertexConsumer vertices, PoseStack.Pose pose, State state, Vec3 camera) {
 		if (!hasSphere(state)) {
 			return;
 		}
-		drawAttackRange(vertices, pose, state.attackCenter(), camera, SPHERE_LINE_CACHE, false,
-			color("sphere"));
+		drawAttackRange(vertices, pose, state, camera, SPHERE_LINE_CACHE, false, state.sphereRgb());
 	}
 
 	static void drawSphereFilled(VertexConsumer vertices, PoseStack.Pose pose, State state, Vec3 camera) {
 		if (!hasSphere(state)) {
 			return;
 		}
-		drawAttackRange(vertices, pose, state.attackCenter(), camera, SPHERE_FILL_CACHE, true,
-			color("sphere"));
+		drawAttackRange(vertices, pose, state, camera, SPHERE_FILL_CACHE, true, state.sphereRgb());
 	}
 
-	private static AABB sphereBounds(State state) {
-		Vec3 center = state.attackCenter();
-		return new AABB(
-			center.x - ATTACK_RADIUS, center.y - ATTACK_RADIUS, center.z - ATTACK_RADIUS,
-			center.x + ATTACK_RADIUS, center.y + ATTACK_RADIUS, center.z + ATTACK_RADIUS);
-	}
-
-	private static void drawAttackRange(VertexConsumer vertices, PoseStack.Pose pose, Vec3 center,
+	private static void drawAttackRange(VertexConsumer vertices, PoseStack.Pose pose, State state,
 										Vec3 camera, AttackRangeGeometryCache cache, boolean filled, int rgb) {
 		cache.ensure(ATTACK_ENTRIES, true, filled, rgb);
 		AttackRangeGeometryCache.EntryGeometry geometry =
@@ -182,9 +188,9 @@ final class SweepRangeRenderer {
 			return;
 		}
 		geometry.forStep(1).writeTo(vertices, pose,
-			(float) (center.x - camera.x),
-			(float) (center.y - camera.y),
-			(float) (center.z - camera.z));
+			(float) (state.attackX() - camera.x),
+			(float) (state.attackY() - camera.y),
+			(float) (state.attackZ() - camera.z));
 	}
 
 	private static void drawBoxLines(VertexConsumer vertices, PoseStack.Pose pose, AABB box,
@@ -308,24 +314,9 @@ final class SweepRangeRenderer {
 			.setColor(color);
 	}
 
-	// 开关与颜色：配置尚未加载时按默认（开启/红色）处理。
-	private static boolean toggle(String group) {
-		TweakifyModConfig config = TweakifyMod.config();
-		return switch (group) {
-			case "wireframe" -> config.functions.sweepingViewWireframe;
-			case "face" -> config.functions.sweepingViewFace;
-			case "faceSolid" -> config.functions.sweepingViewFaceSolid;
-			default -> config.functions.sweepingViewSphere;
-		};
-	}
-
-	private static int color(String group) {
-		TweakifyModConfig config = TweakifyMod.config();
-		String code = switch (group) {
-			case "wireframe" -> config.functions.sweepingViewWireframeColor;
-			case "face" -> config.functions.sweepingViewFaceColor;
-			default -> config.functions.sweepingViewSphereColor;
-		};
+	// 开关与颜色已在 current() 采样到每帧快照里；这里只保留颜色解析。
+	// 配置颜色缺失时回退旧版红色。
+	private static int rgbOf(String code) {
 		return code == null ? DEFAULT_RED_RGB : AttackRangePalette.rgbOf(code);
 	}
 

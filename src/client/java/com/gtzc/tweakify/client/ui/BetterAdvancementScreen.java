@@ -47,6 +47,16 @@ public class BetterAdvancementScreen extends AdvancementsScreen implements Clien
 	private final ClientAdvancements advancements;
 	private final Map<AdvancementHolder, BetterAdvancementTab> tabs = new LinkedHashMap<>();
 	private final Map<AdvancementHolder, BetterAdvancementTab> pinnedTabs = new LinkedHashMap<>();
+	// 标签顺序快照：tabs 只在重建/清空时变化，绘制与点击复用此列表，避免每帧拷贝 values()。
+	private final List<BetterAdvancementTab> tabOrder = new ArrayList<>();
+	// 几何只依赖窗口尺寸与是否存在固定标签：按三元组缓存，避免每帧新建 record。
+	private Geometry cachedGeometry;
+	private int cachedGeometryWidth = -1;
+	private int cachedGeometryHeight = -1;
+	private boolean cachedGeometryHasPins;
+	// 固定星标每帧查同一 ID：按选中的 tab 缓存字符串，避免逐帧 Identifier.toString()。
+	private BetterAdvancementTab cachedPinTab;
+	private String cachedPinId;
 	private @Nullable BetterAdvancementTab selectedTab;
 	private boolean dragging;
 	private int currentPage;
@@ -110,6 +120,7 @@ public class BetterAdvancementScreen extends AdvancementsScreen implements Clien
 		for (BetterAdvancementTab tab : this.tabs.values()) {
 			tab.finishLoading();
 		}
+		this.refreshTabOrder();
 		updateProgress();
 		rebuildPinnedTabs();
 
@@ -145,6 +156,7 @@ public class BetterAdvancementScreen extends AdvancementsScreen implements Clien
 	@Override
 	public void onAdvancementsCleared() {
 		this.tabs.clear();
+		this.refreshTabOrder();
 		this.pinnedTabs.clear();
 		this.selectedTab = null;
 		this.currentPage = 0;
@@ -167,6 +179,24 @@ public class BetterAdvancementScreen extends AdvancementsScreen implements Clien
 				tab.setProgress(holder, progress);
 			}
 		});
+	}
+
+	// tabs 与 tabOrder 必须同源更新：所有写点都调这里，避免漏同步；
+	// tab 实例已整体更换，星标 ID 缓存一并失效，避免滞留旧 tab 对象图。
+	private void refreshTabOrder() {
+		this.tabOrder.clear();
+		this.tabOrder.addAll(this.tabs.values());
+		this.cachedPinTab = null;
+		this.cachedPinId = null;
+	}
+
+	// 星标查询用的 ID 只随选中的 tab 变化：缓存字符串，逐帧绘制与点击切换共用。
+	private String pinId(BetterAdvancementTab tab) {
+		if (tab != this.cachedPinTab) {
+			this.cachedPinTab = tab;
+			this.cachedPinId = tab.getId().toString();
+		}
+		return this.cachedPinId;
 	}
 
 	private void rebuildPinnedTabs() {
@@ -192,13 +222,22 @@ public class BetterAdvancementScreen extends AdvancementsScreen implements Clien
 
 	private Geometry geometry() {
 		boolean hasPins = BetterAdvancements.pinTabs() && !this.pinnedTabs.isEmpty();
+		if (this.cachedGeometry != null && this.width == this.cachedGeometryWidth
+			&& this.height == this.cachedGeometryHeight && hasPins == this.cachedGeometryHasPins) {
+			return this.cachedGeometry;
+		}
 		int reserve = hasPins ? BetterAdvancements.PINNED_TAB_WIDTH : 0;
 		int startX = BORDER_PADDING;
 		int startY = BORDER_PADDING + ADDITIONAL_PADDING_TOP;
 		int endXTitle = Math.max(startX + 200, this.width - BORDER_PADDING);
 		int endXWindow = Math.max(startX + 180, this.width - BORDER_PADDING - reserve);
 		int endY = Math.max(startY + 120, this.height - BORDER_PADDING);
-		return new Geometry(startX, startY, endXTitle, endXWindow, endY);
+		Geometry geometry = new Geometry(startX, startY, endXTitle, endXWindow, endY);
+		this.cachedGeometry = geometry;
+		this.cachedGeometryWidth = this.width;
+		this.cachedGeometryHeight = this.height;
+		this.cachedGeometryHasPins = hasPins;
+		return geometry;
 	}
 
 	private record Geometry(int startX, int startY, int endXTitle, int endXWindow, int endY) {
@@ -373,7 +412,7 @@ public class BetterAdvancementScreen extends AdvancementsScreen implements Clien
 
 	private void drawTabs(GuiGraphicsExtractor graphics, Geometry geometry, int mouseX, int mouseY,
 						  boolean paginated, int maxTabs) {
-		List<BetterAdvancementTab> list = new ArrayList<>(this.tabs.values());
+		List<BetterAdvancementTab> list = this.tabOrder;
 		int visibleCount = 0;
 		for (int index = 0; index < list.size(); index++) {
 			if (BetterAdvancements.visibleOnPage(index, maxTabs, this.currentPage, paginated)) {
@@ -440,7 +479,7 @@ public class BetterAdvancementScreen extends AdvancementsScreen implements Clien
 			graphics.fill(x, y, x + BetterAdvancements.PIN_BUTTON_SIZE,
 				y + BetterAdvancements.PIN_BUTTON_SIZE, 0x33FFFFFF);
 		}
-		boolean pinned = AdvancementsStateStorage.isPinned(this.selectedTab.getId().toString());
+		boolean pinned = AdvancementsStateStorage.isPinned(this.pinId(this.selectedTab));
 		int starX = x + (BetterAdvancements.PIN_BUTTON_SIZE - FavoriteStarRenderer.SIZE) / 2;
 		int starY = y + (BetterAdvancements.PIN_BUTTON_SIZE - FavoriteStarRenderer.SIZE) / 2;
 		FavoriteStarRenderer.drawStar(graphics, starX, starY, pinned, hovered);
@@ -459,7 +498,7 @@ public class BetterAdvancementScreen extends AdvancementsScreen implements Clien
 			if (BetterAdvancements.pinTabs() && this.selectedTab != null
 				&& isOver(click.x(), click.y(), geometry.endXWindow() - 32, geometry.startY() + 8,
 				BetterAdvancements.PIN_BUTTON_SIZE, BetterAdvancements.PIN_BUTTON_SIZE)) {
-				AdvancementsStateStorage.togglePinned(this.selectedTab.getId().toString());
+				AdvancementsStateStorage.togglePinned(this.pinId(this.selectedTab));
 				rebuildPinnedTabs();
 				return true;
 			}
@@ -482,7 +521,7 @@ public class BetterAdvancementScreen extends AdvancementsScreen implements Clien
 			}
 
 			int tabY = geometry.startY() - BetterAdvancements.TAB_HEIGHT + BetterAdvancements.TAB_ROW_OFFSET;
-			List<BetterAdvancementTab> list = new ArrayList<>(this.tabs.values());
+			List<BetterAdvancementTab> list = this.tabOrder;
 			for (int index = 0; index < list.size(); index++) {
 				if (!BetterAdvancements.visibleOnPage(index, maxTabs, this.currentPage, paginated)) {
 					continue;

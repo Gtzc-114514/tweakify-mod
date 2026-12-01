@@ -37,8 +37,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.util.FormattedCharSequence;
 import org.joml.Matrix3x2fStack;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -398,20 +402,22 @@ public class TweakifyModConfigOptionWidget extends WidgetConfigOption {
 
 	// 纯文字的展开/折叠切换控件：仅渲染 + 或 - 文本，鼠标悬停高亮，点击切换。
 	private static class ExpandToggleWidget extends WidgetBase {
-		private final String symbol;
+		private final TextSegment symbol;
 		private final int color;
 		private final Runnable onToggle;
 
 		ExpandToggleWidget(int x, int y, boolean expanded, Runnable onToggle) {
 			super(x, y, EXPAND_BUTTON_WIDTH, 20);
-			this.symbol = expanded ? "-" : "+";
+			this.symbol = new TextSegment(expanded ? "-" : "+", false);
 			this.color = expanded ? 0xFFFF5555 : 0xFF55FF55;
 			this.onToggle = onToggle;
 		}
 
 		@Override
 		public void render(GuiContext gui, int mouseX, int mouseY, boolean hovered) {
-			gui.text(this.textRenderer, this.symbol, this.x, this.y + 5, hovered ? 0xFFFFFFFF : this.color);
+			// 与旧 5 参 text 重载一致：默认开启阴影。
+			gui.text(this.textRenderer, this.symbol.visual(this.textRenderer, Language.getInstance()),
+				this.x, this.y + 5, hovered ? 0xFFFFFFFF : this.color, true);
 		}
 
 		@Override
@@ -424,22 +430,24 @@ public class TweakifyModConfigOptionWidget extends WidgetConfigOption {
 	// 本地化名称标签：与 WidgetLabel 相同的阴影文字样式，但文本已在构造时截断；
 	// 命中搜索关键词的片段换成高亮色；收藏标签里悬停时显示下划线并可点击跳回原标签。
 	private static class NameLabel extends WidgetBase {
+		private final List<TextSegment> segments;
 		private final String text;
-		private final String filter;
 		private final Runnable onJump;
 
 		NameLabel(int x, int y, int width, String text, String filter, Runnable onJump) {
 			super(x, y, width, 9);
+			// 文本、过滤词与高亮区间在控件生命周期内不变：分段与字形序列构造时备好，
+			// 渲染帧不再 substring / 重新匹配 / 重新排版。
+			this.segments = segments(text, ConfigSearchHighlighter.ranges(text, filter));
 			this.text = text;
-			this.filter = filter;
 			this.onJump = onJump;
 		}
 
 		@Override
 		public void render(GuiContext gui, int mouseX, int mouseY, boolean hovered) {
-			drawHighlighted(gui, this.textRenderer, this.text, this.x, this.y,
-				0xFFFFFFFF, this.filter, true);
+			drawSegments(gui, this.textRenderer, this.segments, this.x, this.y, 0xFFFFFFFF, true);
 			if (this.onJump != null && hovered) {
+				// 悬停时按当前字体现测：资源/字体包重载后下划线宽度仍与文字一致（同旧实现）。
 				gui.fill(this.x, this.y + 9, this.x + this.textRenderer.width(this.text), this.y + 10,
 					0xFFFFFFFF);
 			}
@@ -457,15 +465,14 @@ public class TweakifyModConfigOptionWidget extends WidgetConfigOption {
 
 	// 小号灰色配置键标签，按 KEY_SCALE 缩放绘制。
 	private static class ConfigKeyLabel extends WidgetBase {
-		private final String text;
+		private final List<TextSegment> segments;
 		private final int color;
-		private final String filter;
 
 		ConfigKeyLabel(int x, int y, String text, int color, String filter) {
 			super(x, y, 0, 9);
-			this.text = text;
 			this.color = color;
-			this.filter = filter;
+			// 同 NameLabel：分段与字形序列构造时备好，渲染帧只按段绘制。
+			this.segments = segments(text, ConfigSearchHighlighter.ranges(text, filter));
 		}
 
 		@Override
@@ -473,37 +480,81 @@ public class TweakifyModConfigOptionWidget extends WidgetConfigOption {
 			Matrix3x2fStack pose = gui.pose();
 			pose.pushMatrix();
 			pose.scale(KEY_SCALE, KEY_SCALE);
-			drawHighlighted(gui, this.textRenderer, this.text,
-				Math.round(this.x / KEY_SCALE), Math.round(this.y / KEY_SCALE), this.color, this.filter, false);
+			drawSegments(gui, this.textRenderer, this.segments,
+				Math.round(this.x / KEY_SCALE), Math.round(this.y / KEY_SCALE), this.color, false);
 			pose.popMatrix();
 		}
 	}
 
-	// 按高亮区间分段绘制：普通段用原色、命中段用高亮色，阴影设置与整体保持一致。
-	// x / y 是调用方在当前 pose 下的绘制坐标（配置键标签传入的是缩放后的坐标）。
-	private static void drawHighlighted(GuiContext gui, Font font, String text, int x, int y,
-										int color, String filter, boolean shadow) {
-		List<ConfigSearchHighlighter.Range> ranges = ConfigSearchHighlighter.ranges(text, filter);
+	// 按高亮区间预切分：区间与文本在控件生命周期内不变，渲染帧不再 substring / 重新匹配。
+	private static List<TextSegment> segments(String text, List<ConfigSearchHighlighter.Range> ranges) {
 		if (ranges.isEmpty()) {
-			gui.text(font, text, x, y, color, shadow);
-			return;
+			return List.of(new TextSegment(text, false));
 		}
+		List<TextSegment> segments = new ArrayList<>(ranges.size() * 2 + 1);
 		int cursor = 0;
-		int drawX = x;
-		int highlight = highlightColor();
 		for (ConfigSearchHighlighter.Range range : ranges) {
 			if (range.start() > cursor) {
-				String plain = text.substring(cursor, range.start());
-				gui.text(font, plain, drawX, y, color, shadow);
-				drawX += font.width(plain);
+				segments.add(new TextSegment(text.substring(cursor, range.start()), false));
 			}
-			String match = text.substring(range.start(), range.end());
-			gui.text(font, match, drawX, y, highlight, shadow);
-			drawX += font.width(match);
+			segments.add(new TextSegment(text.substring(range.start(), range.end()), true));
 			cursor = range.end();
 		}
 		if (cursor < text.length()) {
-			gui.text(font, text.substring(cursor), drawX, y, color, shadow);
+			segments.add(new TextSegment(text.substring(cursor), false));
+		}
+		return segments;
+	}
+
+	// 按预切分段绘制：普通段用原色、命中段用高亮色，阴影设置与整体保持一致。
+	// x / y 是调用方在当前 pose 下的绘制坐标（配置键标签传入的是缩放后的坐标）。
+	private static void drawSegments(GuiContext gui, Font font, List<TextSegment> segments, int x, int y,
+									 int color, boolean shadow) {
+		int drawX = x;
+		int highlight = 0;
+		boolean highlightResolved = false;
+		Language language = Language.getInstance();
+		for (TextSegment segment : segments) {
+			int segmentColor = color;
+			if (segment.highlighted) {
+				if (!highlightResolved) {
+					highlight = highlightColor();
+					highlightResolved = true;
+				}
+				segmentColor = highlight;
+			}
+			gui.text(font, segment.visual(font, language), drawX, y, segmentColor, shadow);
+			// 宽度与字形序列同时按 Language 纪元缓存：字体包重载会更换 Language 实例。
+			drawX += segment.width();
+		}
+	}
+
+	// 单段文字：内容固定，字形序列与像素宽度按 Language 实例缓存（语言/资源/字体包重载时自动失效；
+	// Minecraft.font 是 final，字体度量只在资源重载时变化）。
+	private static final class TextSegment {
+		private final String text;
+		private final boolean highlighted;
+		private Language language;
+		private FormattedCharSequence visual;
+		private int width;
+
+		TextSegment(String text, boolean highlighted) {
+			this.text = text;
+			this.highlighted = highlighted;
+		}
+
+		FormattedCharSequence visual(Font font, Language current) {
+			if (this.visual == null || current != this.language) {
+				this.visual = current.getVisualOrder(FormattedText.of(this.text));
+				this.width = font.width(this.text);
+				this.language = current;
+			}
+			return this.visual;
+		}
+
+		// 必须先调用 visual(...)：宽度与字形序列在同一次检查里更新。
+		int width() {
+			return this.width;
 		}
 	}
 }

@@ -19,6 +19,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayDeque;
@@ -29,6 +30,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 public class TweakifyModConfigScreen extends GuiConfigsBase {
@@ -44,6 +46,15 @@ public class TweakifyModConfigScreen extends GuiConfigsBase {
 	private static ConfigTab rememberedTab = ConfigTab.ALL;
 
 	private ConfigTab currentTab = initialTab();
+
+	// 统计脚注：文本与宽度按“开关变更版本 + 语言覆盖”缓存，语言重载（含字体包）时一并失效；
+	// 开关值变化由 MaLiLib 值变更回调驱动版本号，无需每帧遍历全部开关。
+	private String cachedStatsText;
+	private int cachedStatsWidth = -1;
+	private Language cachedStatsLanguage;
+	private boolean cachedStatsFollowSystem;
+	private String cachedStatsLanguageCode;
+	private long cachedStatsRevision = Long.MIN_VALUE;
 
 	// 标签记忆关闭时按配置的默认标签开始；无配置时回到“全部”。
 	private static ConfigTab initialTab() {
@@ -294,26 +305,43 @@ public class TweakifyModConfigScreen extends GuiConfigsBase {
 	}
 
 	private void drawStatsFooter(GuiContext gui) {
-		int total = 0;
-		int enabled = 0;
-		int modified = 0;
-		int disabled = 0;
-		for (IConfigBoolean toggle : TweakifyModConfigOptions.TOGGLE_OPTIONS) {
-			total++;
-			boolean value = toggle.getBooleanValue();
-			if (value) {
-				enabled++;
-			} else {
-				disabled++;
+		// language 是 ConfigOptionList，不属于 TOGGLE_OPTIONS、不改变计数；只靠版本号会让脚注停在旧语言。
+		TweakifyModConfig config = TweakifyMod.config();
+		boolean followSystem = config.general.followSystemLanguage;
+		String languageCode = config.general.language;
+		Language language = Language.getInstance();
+		long revision = TweakifyModConfigOptions.toggleChangeRevision();
+		if (this.cachedStatsWidth < 0 || language != this.cachedStatsLanguage
+			|| followSystem != this.cachedStatsFollowSystem
+			|| !Objects.equals(languageCode, this.cachedStatsLanguageCode)
+			|| revision != this.cachedStatsRevision) {
+			int total = 0;
+			int enabled = 0;
+			int modified = 0;
+			int disabled = 0;
+			for (IConfigBoolean toggle : TweakifyModConfigOptions.TOGGLE_OPTIONS) {
+				total++;
+				boolean value = toggle.getBooleanValue();
+				if (value) {
+					enabled++;
+				} else {
+					disabled++;
+				}
+				if (value != toggle.getDefaultBooleanValue()) {
+					modified++;
+				}
 			}
-			if (value != toggle.getDefaultBooleanValue()) {
-				modified++;
-			}
+			this.cachedStatsText = StringUtils.translate("tweakify-mod.gui.stats.footer",
+				total, enabled, modified, disabled);
+			this.cachedStatsWidth = this.getStringWidth(this.cachedStatsText);
+			this.cachedStatsLanguage = language;
+			this.cachedStatsFollowSystem = followSystem;
+			this.cachedStatsLanguageCode = languageCode;
+			this.cachedStatsRevision = revision;
 		}
-		String text = StringUtils.translate("tweakify-mod.gui.stats.footer", total, enabled, modified, disabled);
-		int x = this.width - this.getStringWidth(text) - 10;
+		int x = this.width - this.cachedStatsWidth - 10;
 		int y = this.height - 12;
-		this.drawString(gui, text, x, y, 0xFFA0A0A0);
+		this.drawString(gui, this.cachedStatsText, x, y, 0xFFA0A0A0);
 	}
 
 	// 点击 [+]/[-] 展开按钮：切换分组展开状态后刷新列表。

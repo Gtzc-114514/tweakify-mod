@@ -259,6 +259,17 @@ public final class FunctionConfig extends ConfigSection {
 	volatile List<String> locatorBarHeadIncludedPlayers = new ArrayList<>();
 	volatile List<String> locatorBarHeadExcludedPlayers = new ArrayList<>();
 
+	// 只读访问：列表写入整体替换引用，渲染热路径直接取字段，避免逐帧反射读字段。
+	public List<String> getLocatorBarHeadIncludedPlayers() {
+		List<String> players = this.locatorBarHeadIncludedPlayers;
+		return players == null ? List.of() : players;
+	}
+
+	public List<String> getLocatorBarHeadExcludedPlayers() {
+		List<String> players = this.locatorBarHeadExcludedPlayers;
+		return players == null ? List.of() : players;
+	}
+
 	// 只显示当前已加载的玩家（附近）。
 	public volatile boolean locatorBarHeadNearbyOnly = false;
 

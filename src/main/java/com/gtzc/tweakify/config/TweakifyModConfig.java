@@ -1348,6 +1348,12 @@ public class TweakifyModConfig {
 		return List.copyOf(asList(read(name)));
 	}
 
+	// 只读视图：列表写入路径都是整体替换引用，热路径（如逐帧渲染）直接读取可避免每次复制；
+	// 调用方不得修改返回的列表。
+	public List<String> getStringListReadOnly(String name) {
+		return asList(read(name));
+	}
+
 	// 写入时统一换成新的不可变列表（写时复制）：渲染线程正在遍历旧列表也不会看到中间状态。
 	public synchronized void setStringList(String name, List<String> values) {
 		List<String> copy = values == null ? List.of() : values;

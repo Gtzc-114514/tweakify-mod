@@ -16,7 +16,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -210,7 +209,8 @@ class LocatorBarHeadsTest {
 
 		config.functions.locatorBarHeadBorder = TweakifyModConfig.LOCATOR_HEAD_BORDER_TEAM;
 		assertEquals(0x123456, LocatorBarHeads.resolveBorderRgb(config, 0x123456));
-		assertEquals(-1, LocatorBarHeads.resolveBorderRgb(config, null), "没有队伍时不画描边（与参考实现一致）");
+		assertEquals(-1, LocatorBarHeads.resolveBorderRgb(config, LocatorBarHeads.NO_TEAM_RGB),
+			"没有队伍时不画描边（与参考实现一致）");
 
 		config.functions.locatorBarHeadBorder = TweakifyModConfig.LOCATOR_HEAD_BORDER_STATIC;
 		config.functions.locatorBarHeadBorderColor = TweakifyModConfig.LOCATOR_COLOR_RED;
@@ -226,7 +226,8 @@ class LocatorBarHeadsTest {
 
 		config.functions.locatorBarHeadBorder = TweakifyModConfig.LOCATOR_HEAD_BORDER_TEAM;
 		assertEquals(0x123456, LocatorBarHeads.resolveNameRgb(config, 0x123456), "跟随队伍颜色");
-		assertEquals(0xFFFFFF, LocatorBarHeads.resolveNameRgb(config, null), "无队伍时名字白色");
+		assertEquals(0xFFFFFF, LocatorBarHeads.resolveNameRgb(config, LocatorBarHeads.NO_TEAM_RGB),
+			"无队伍时名字白色");
 
 		config.functions.locatorBarHeadBorder = TweakifyModConfig.LOCATOR_HEAD_BORDER_STATIC;
 		config.functions.locatorBarHeadBorderColor = TweakifyModConfig.LOCATOR_COLOR_RED;
@@ -270,7 +271,8 @@ class LocatorBarHeadsTest {
 		assertEquals(100, LocatorCompass.labelX(100, 0.0));
 		assertEquals(191, LocatorCompass.labelX(100, LocatorCompass.HALF_FOV_DEGREES));
 		assertEquals(9, LocatorCompass.labelX(100, -LocatorCompass.HALF_FOV_DEGREES));
-		assertNull(LocatorCompass.labelX(100, LocatorCompass.HALF_FOV_DEGREES + 1.0), "超出可视范围不画");
+		assertEquals(LocatorCompass.NO_LABEL_X, LocatorCompass.labelX(100, LocatorCompass.HALF_FOV_DEGREES + 1.0),
+			"超出可视范围不画");
 
 		assertEquals(255, LocatorCompass.labelAlpha(0.0));
 		assertEquals(127, LocatorCompass.labelAlpha(LocatorCompass.HALF_FOV_DEGREES), "边缘淡到一半");

@@ -1,5 +1,6 @@
 package com.gtzc.tweakify.client.state;
 
+import com.gtzc.tweakify.config.TweakifyModConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -138,6 +139,54 @@ class CameraMotionTest {
 		}
 		assertTrue(Math.abs(offset.yaw()) < magnitude,
 			"smoothed yaw offset should shrink after the turn stops");
+	}
+
+	// 缓存键必须覆盖 Settings.fromConfig 的全部 10 个输入：任一变化都要换键（防止新增字段漏同步）。
+	@Test
+	void settingsCacheKeyCoversEveryInput() {
+		TweakifyModConfig base = new TweakifyModConfig();
+		long key = CameraMotion.Settings.cacheKey(base);
+		assertEquals(key, CameraMotion.Settings.cacheKey(new TweakifyModConfig()), "相同配置的键必须相同");
+
+		TweakifyModConfig intensity = new TweakifyModConfig();
+		intensity.functions.cameraMotionIntensity = base.functions.cameraMotionIntensity + 1;
+		assertNotEquals(key, CameraMotion.Settings.cacheKey(intensity), "强度");
+
+		TweakifyModConfig turningRoll = new TweakifyModConfig();
+		turningRoll.functions.cameraMotionTurningRoll = !base.functions.cameraMotionTurningRoll;
+		assertNotEquals(key, CameraMotion.Settings.cacheKey(turningRoll), "转向侧倾");
+
+		TweakifyModConfig strafingRoll = new TweakifyModConfig();
+		strafingRoll.functions.cameraMotionStrafingRoll = !base.functions.cameraMotionStrafingRoll;
+		assertNotEquals(key, CameraMotion.Settings.cacheKey(strafingRoll), "横移侧倾");
+
+		TweakifyModConfig forwardPitch = new TweakifyModConfig();
+		forwardPitch.functions.cameraMotionForwardPitch = !base.functions.cameraMotionForwardPitch;
+		assertNotEquals(key, CameraMotion.Settings.cacheKey(forwardPitch), "前进俯仰");
+
+		TweakifyModConfig verticalPitch = new TweakifyModConfig();
+		verticalPitch.functions.cameraMotionVerticalPitch = !base.functions.cameraMotionVerticalPitch;
+		assertNotEquals(key, CameraMotion.Settings.cacheKey(verticalPitch), "垂直俯仰");
+
+		TweakifyModConfig idleSway = new TweakifyModConfig();
+		idleSway.functions.cameraMotionIdleSway = !base.functions.cameraMotionIdleSway;
+		assertNotEquals(key, CameraMotion.Settings.cacheKey(idleSway), "静止摇晃");
+
+		TweakifyModConfig screenShake = new TweakifyModConfig();
+		screenShake.functions.cameraMotionScreenShake = !base.functions.cameraMotionScreenShake;
+		assertNotEquals(key, CameraMotion.Settings.cacheKey(screenShake), "屏幕震动");
+
+		TweakifyModConfig mouseSmoothing = new TweakifyModConfig();
+		mouseSmoothing.functions.cameraMotionMouseSmoothing = !base.functions.cameraMotionMouseSmoothing;
+		assertNotEquals(key, CameraMotion.Settings.cacheKey(mouseSmoothing), "鼠标平滑");
+
+		TweakifyModConfig firstPerson = new TweakifyModConfig();
+		firstPerson.functions.cameraMotionFirstPerson = !base.functions.cameraMotionFirstPerson;
+		assertNotEquals(key, CameraMotion.Settings.cacheKey(firstPerson), "第一人称开关");
+
+		TweakifyModConfig thirdPerson = new TweakifyModConfig();
+		thirdPerson.functions.cameraMotionThirdPerson = !base.functions.cameraMotionThirdPerson;
+		assertNotEquals(key, CameraMotion.Settings.cacheKey(thirdPerson), "第三人称开关");
 	}
 
 	private static CameraMotion.Offset feedTurn(CameraMotion.State state, float fromYaw, float toYaw) {

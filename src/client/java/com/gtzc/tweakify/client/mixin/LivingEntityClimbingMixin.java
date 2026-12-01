@@ -61,13 +61,16 @@ public abstract class LivingEntityClimbingMixin {
 	@WrapOperation(method = "handleOnClimbable", require = 0, at = @At(value = "INVOKE",
 		target = "Lnet/minecraft/util/Mth;clamp(DDD)D"))
 	private double tweakify$noClimbSlowdown(double speed, double min, double max, Operation<Double> original) {
-		HookProbe.markOnce(TWEAKIFY$NO_SLOWDOWN_PROBE, "climbablePassNoSlowdown");
 		LivingEntity self = (LivingEntity) (Object) this;
+		// 功能只作用于本地玩家：其它实体直接放行，省掉探针与配置读取。
+		if (!(self instanceof LocalPlayer player) || !player.level().isClientSide()) {
+			return original.call(speed, min, max);
+		}
+		HookProbe.markOnce(TWEAKIFY$NO_SLOWDOWN_PROBE, "climbablePassNoSlowdown");
 		TweakifyModConfig config = TweakifyMod.config();
-		if (self instanceof LocalPlayer && self.level().isClientSide()
-			&& ClimbablePassRules.shouldSkipClamp(config.modified.climbablePassNoSlowdown,
-				config.modified.climbablePassNoSlowdownSneakOnly, self.isShiftKeyDown())) {
-			BlockState inBlock = self.getInBlockState();
+		if (ClimbablePassRules.shouldSkipClamp(config.modified.climbablePassNoSlowdown,
+			config.modified.climbablePassNoSlowdownSneakOnly, player.isShiftKeyDown())) {
+			BlockState inBlock = player.getInBlockState();
 			boolean ladder = inBlock.getBlock() instanceof LadderBlock;
 			boolean trapdoor = inBlock.getBlock() instanceof TrapDoorBlock;
 			// 其它可攀爬方块统一按藤蔓类处理，兼容模组添加的攀爬方块。
@@ -86,12 +89,14 @@ public abstract class LivingEntityClimbingMixin {
 	@WrapOperation(method = "handleOnClimbable", require = 0, at = @At(value = "INVOKE",
 		target = "Ljava/lang/Math;max(DD)D"))
 	private double tweakify$fastDescend(double currentYSpeed, double downSpeed, Operation<Double> original) {
-		HookProbe.markOnce(TWEAKIFY$FAST_DESCEND_PROBE, "climbingFastDescend");
 		LivingEntity self = (LivingEntity) (Object) this;
+		if (!(self instanceof LocalPlayer player) || !player.level().isClientSide()) {
+			return original.call(currentYSpeed, downSpeed);
+		}
+		HookProbe.markOnce(TWEAKIFY$FAST_DESCEND_PROBE, "climbingFastDescend");
 		TweakifyModConfig config = TweakifyMod.config();
-		if (config.functions.betterClimbing && config.functions.climbingFastDescend
-			&& self instanceof LocalPlayer && self.level().isClientSide()) {
-			double maxDown = Mth.clampedMap(self.getXRot(), 20.0f, 90.0f, downSpeed, -0.4);
+		if (config.functions.betterClimbing && config.functions.climbingFastDescend) {
+			double maxDown = Mth.clampedMap(player.getXRot(), 20.0f, 90.0f, downSpeed, -0.4);
 			if (maxDown < -0.15) {
 				maxDown = Mth.clampedMap((double) this.tweakify$climbDownTicks, 0.0, 60.0,
 					maxDown, maxDown * 1.5);
@@ -104,12 +109,13 @@ public abstract class LivingEntityClimbingMixin {
 	// 计时器：向下看持续攀爬下降、以及向上攀爬的 tick 数。
 	@ModifyReturnValue(method = "handleRelativeFrictionAndCalculateMovement", at = @At("RETURN"), require = 0)
 	private Vec3 tweakify$updateClimbTicks(Vec3 original, Vec3 movement, float friction) {
-		HookProbe.markOnce(TWEAKIFY$TICK_COUNTER_PROBE, "climbingTickCounters");
 		LivingEntity self = (LivingEntity) (Object) this;
-		if (!self.level().isClientSide() || !(self instanceof LocalPlayer)) {
+		// 每个生物每 tick 都会走到这里：先按类型快速排除，避免读取探针与世界状态。
+		if (!(self instanceof LocalPlayer player) || !player.level().isClientSide()) {
 			return original;
 		}
-		if (this.onClimbable() && original.y < 0.0 && self.getXRot() > 20.0f) {
+		HookProbe.markOnce(TWEAKIFY$TICK_COUNTER_PROBE, "climbingTickCounters");
+		if (this.onClimbable() && original.y < 0.0 && player.getXRot() > 20.0f) {
 			this.tweakify$climbDownTicks++;
 		} else {
 			this.tweakify$climbDownTicks = 0;
@@ -127,11 +133,14 @@ public abstract class LivingEntityClimbingMixin {
 	@ModifyArg(method = "handleRelativeFrictionAndCalculateMovement", require = 0, at = @At(value = "INVOKE",
 		target = "Lnet/minecraft/world/phys/Vec3;<init>(DDD)V"), index = 1)
 	private double tweakify$fasterAscend(double climbSpeed) {
-		HookProbe.markOnce(TWEAKIFY$FASTER_ASCEND_PROBE, "climbingFasterAscend");
 		LivingEntity self = (LivingEntity) (Object) this;
+		// 只对本地玩家生效：先排除其它生物，避免读取探针与配置。
+		if (!(self instanceof LocalPlayer player) || !player.level().isClientSide()) {
+			return climbSpeed;
+		}
+		HookProbe.markOnce(TWEAKIFY$FASTER_ASCEND_PROBE, "climbingFasterAscend");
 		TweakifyModConfig config = TweakifyMod.config();
-		if (!config.functions.betterClimbing || !self.level().isClientSide()
-			|| !(self instanceof LocalPlayer) || !self.onClimbable()) {
+		if (!config.functions.betterClimbing || !player.onClimbable()) {
 			return climbSpeed;
 		}
 		this.tweakify$climbingUpThisTick = true;
@@ -142,7 +151,7 @@ public abstract class LivingEntityClimbingMixin {
 				increased, increased * 2.0);
 		}
 		if (config.functions.climbingJumpFromGround) {
-			return Math.max(self.getDeltaMovement().y, speed);
+			return Math.max(player.getDeltaMovement().y, speed);
 		}
 		return speed;
 	}
@@ -151,12 +160,15 @@ public abstract class LivingEntityClimbingMixin {
 	@WrapOperation(method = "handleRelativeFrictionAndCalculateMovement", require = 0, at = @At(value = "FIELD",
 		target = "Lnet/minecraft/world/entity/LivingEntity;horizontalCollision:Z", opcode = Opcodes.GETFIELD))
 	private boolean tweakify$cancelNonDeliberateCollision(LivingEntity entity, Operation<Boolean> original) {
-		HookProbe.markOnce(TWEAKIFY$CANCEL_COLLISION_PROBE, "climbingCancelCollision");
 		// 先走链上原操作取值：handler 内直接读字段会绕过其它模组对同一字段的包装。
 		boolean collision = original.call(entity);
+		// 只对本地玩家生效：其它实体直接返回原值，省掉探针与配置读取。
+		if (!(entity instanceof LocalPlayer player) || !player.level().isClientSide()) {
+			return collision;
+		}
+		HookProbe.markOnce(TWEAKIFY$CANCEL_COLLISION_PROBE, "climbingCancelCollision");
 		TweakifyModConfig config = TweakifyMod.config();
-		if (config.functions.betterClimbing && config.functions.climbingCancelCollision
-			&& entity.level().isClientSide() && entity instanceof LocalPlayer player) {
+		if (config.functions.betterClimbing && config.functions.climbingCancelCollision) {
 			return collision && player.input.getMoveVector().length() > 0.0f;
 		}
 		return collision;

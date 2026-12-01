@@ -106,11 +106,12 @@ public class CreativeModeInventorySlotRenderMixin {
 		at = @At(value = "INVOKE", ordinal = 0,
 			target = "Lnet/minecraft/world/inventory/Slot;getItem()Lnet/minecraft/world/item/ItemStack;"))
 	private ItemStack tweakify$rotateGroupIcon(Slot slot, Operation<ItemStack> original) {
-		HookProbe.markOnce(TWEAKIFY$ITEM_GROUP_ICON_PROBE, "itemGroupIcon");
 		ItemStack real = original.call(slot);
+		// 非创造页/非物品格直接返回：探针只在真正启用的槽位上记录，也省掉每槽每帧一次 volatile 读。
 		if (!tweakify$creativeScreen() || !CreativeItemGroups.isCreativeSlot(slot.index)) {
 			return real;
 		}
+		HookProbe.markOnce(TWEAKIFY$ITEM_GROUP_ICON_PROBE, "itemGroupIcon");
 		CreativeItemGroups.Group group = CreativeItemGroups.iconGroup(
 			this.tweakify$displayIndex(slot));
 		if (group == null || !ItemStack.isSameItem(real, group.icon())) {

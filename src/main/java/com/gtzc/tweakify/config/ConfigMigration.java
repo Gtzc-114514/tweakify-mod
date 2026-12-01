@@ -89,14 +89,19 @@ final class ConfigMigration {
 			? config.functions.locatorBarHeadExcludedPlayers
 			: config.functions.locatorBarHeadIncludedPlayers;
 		if (target.isEmpty()) {
+			List<String> migrated = new ArrayList<>();
 			for (JsonElement name : legacy.getAsJsonArray()) {
 				if (name.isJsonPrimitive() && name.getAsJsonPrimitive().isString()) {
 					String value = name.getAsString().trim();
 					if (!value.isEmpty()) {
-						target.add(value);
+						migrated.add(value);
 					}
 				}
 			}
+			// 整体替换引用：保持“名单只在写入时替换实例”的不变量，逐帧身份缓存才能正确失效。
+			config.setStringList(exclude
+				? TweakifyModConfig.LOCATOR_HEAD_EXCLUDED_PLAYERS_FIELD
+				: TweakifyModConfig.LOCATOR_HEAD_INCLUDED_PLAYERS_FIELD, migrated);
 		}
 		LOGGER.info("Migrating locator filter names into {}",
 			exclude ? TweakifyModConfig.LOCATOR_HEAD_EXCLUDED_PLAYERS_FIELD

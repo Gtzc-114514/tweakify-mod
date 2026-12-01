@@ -19,6 +19,9 @@ import java.util.List;
  */
 public final class WorldOverlayRenderer {
 	private static boolean loggedFilledFallback;
+	// 几何回调按提交新建捕获 lambda：提交节点在本帧稍后才执行，
+	// 不能与后续提交共享可变参数（第三方渲染器可能重复触发 COLLECT_SUBMITS）。
+	// 每次提交的两个小对象可被 TLAB 吸收；vanilla 侧同样会新建 Submit 节点并复制 Pose。
 
 	private WorldOverlayRenderer() {
 	}

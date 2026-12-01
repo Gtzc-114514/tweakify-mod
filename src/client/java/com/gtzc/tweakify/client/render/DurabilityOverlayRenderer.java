@@ -4,15 +4,17 @@ import com.gtzc.tweakify.TweakifyMod;
 import com.gtzc.tweakify.client.config.DurabilityColorMode;
 import com.gtzc.tweakify.client.config.DurabilityDisplayMode;
 import com.gtzc.tweakify.config.TweakifyModConfig;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongIterator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.Style;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix3x2fStack;
 
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -72,7 +74,6 @@ public final class DurabilityOverlayRenderer {
 			return;
 		}
 		TextMetrics metrics = metricsFor(modeFor(config), remaining, max, font);
-		String text = metrics.text();
 
 		// 两种显示内容统一使用 TEXT_SCALE；只有位数多到放不下时才额外缩小。
 		int textWidth = metrics.width();
@@ -81,7 +82,7 @@ public final class DurabilityOverlayRenderer {
 			scale = Math.max(MIN_TEXT_SCALE, MAX_TEXT_WIDTH / textWidth);
 		}
 		float top = TEXT_BOTTOM - font.lineHeight * scale;
-		drawCentered(gui, font, text, textWidth, x, y + top, scale,
+		drawCentered(gui, font, metrics, x, y + top, scale,
 			colorFor(remaining, max, colorModeFor(config)));
 	}
 
@@ -89,28 +90,39 @@ public final class DurabilityOverlayRenderer {
 	private static String cachedModeCode;
 	private static DurabilityDisplayMode cachedMode = DurabilityDisplayMode.PERCENT;
 
-	// 文本与宽度缓存：物品栏每帧都会对所有槽位调用一次，
-	// 同一件物品的「模式 + 剩余 + 总量」组合重复率很高，避免重复拼字符串与测宽。
+	// 文本、宽度与字形序列缓存：物品栏每帧都会对所有槽位调用一次，
+	// 同一件物品的「模式 + 剩余 + 总量」组合重复率很高，避免重复拼字符串、测宽与字符转换。
 	// 键压成一个 long（模式 2 位 + 剩余 31 位 + 总量 31 位），不在每帧每槽分配对象。
-	private record TextMetrics(String text, int width) {
+	private record TextMetrics(String text, int width, FormattedCharSequence visual) {
 	}
 
-	private static final Map<Long, TextMetrics> TEXT_CACHE = new HashMap<>();
+	// 键压成一个 long（模式 2 位 + 剩余 31 位 + 总量 31 位）：用原始 long 键的映射，
+	// 避免每帧每槽位为 get/put 装箱一个 Long。
+	private static final Long2ObjectOpenHashMap<TextMetrics> TEXT_CACHE = new Long2ObjectOpenHashMap<>();
 	private static final int MAX_TEXT_CACHE_ENTRIES = 256;
+	// 资源重载纪元：字体包重载会让 Font.width 变化但 Font 实例不变，
+	// Language 实例每次客户端资源重载都会替换，用它让宽度缓存失效。
+	private static Object cachedMetricsEpoch;
 
 	private static TextMetrics metricsFor(DurabilityDisplayMode mode, int remaining, int max, Font font) {
+		Object epoch = Language.getInstance();
+		if (epoch != cachedMetricsEpoch) {
+			cachedMetricsEpoch = epoch;
+			TEXT_CACHE.clear();
+		}
 		long key = textCacheKey(mode, remaining, max);
 		TextMetrics cached = TEXT_CACHE.get(key);
 		if (cached != null) {
 			return cached;
 		}
 		String text = textFor(mode, remaining, max);
-		TextMetrics metrics = new TextMetrics(text, font.width(text));
+		TextMetrics metrics = new TextMetrics(text, font.width(text),
+			FormattedCharSequence.forward(text, Style.EMPTY));
 		if (TEXT_CACHE.size() >= MAX_TEXT_CACHE_ENTRIES) {
 			// 超出上限时只淘汰一半：整体清空会让下一帧所有槽位同时重算，造成周期性抖动。
-			Iterator<Long> iterator = TEXT_CACHE.keySet().iterator();
+			LongIterator iterator = TEXT_CACHE.keySet().iterator();
 			for (int i = 0; i < MAX_TEXT_CACHE_ENTRIES / 2 && iterator.hasNext(); i++) {
-				iterator.next();
+				iterator.nextLong();
 				iterator.remove();
 			}
 		}
@@ -197,14 +209,14 @@ public final class DurabilityOverlayRenderer {
 	}
 
 	// 以物品槽水平居中绘制一行缩放文字，带阴影保证在物品图标上也能看清。
-	private static void drawCentered(GuiGraphicsExtractor gui, Font font, String text, int textWidth,
+	private static void drawCentered(GuiGraphicsExtractor gui, Font font, TextMetrics metrics,
 								 int x, float y, float scale, int color) {
-		float scaledWidth = textWidth * scale;
+		float scaledWidth = metrics.width() * scale;
 		Matrix3x2fStack pose = gui.pose();
 		pose.pushMatrix();
 		pose.translate(x, y);
 		pose.scale(scale, scale);
-		gui.text(font, text, Math.round((SLOT_WIDTH - scaledWidth) / 2.0f / scale), 0, color, true);
+		gui.text(font, metrics.visual(), Math.round((SLOT_WIDTH - scaledWidth) / 2.0f / scale), 0, color, true);
 		pose.popMatrix();
 	}
 }

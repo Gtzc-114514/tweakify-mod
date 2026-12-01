@@ -13,6 +13,7 @@ import net.minecraft.client.gui.contextualbar.ContextualBar;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -60,9 +61,10 @@ public final class HeldItemInfoRenderer {
 	}
 
 	/**
-	 * 一行提示：文字与按当前字体预先量好的宽度（每帧直接用，避免重复测量）。
+	 * 一行提示：文字、按当前语言预转换的字形序列与预先量好的宽度。
+	 * 渲染帧直接用字形序列，避免每帧重新做 Component → 视觉顺序转换。
 	 */
-	public record Line(Component text, int width) {
+	public record Line(Component text, FormattedCharSequence visual, int width) {
 	}
 
 	// 当前功能是否可用（关闭或构建失败时 Mixin 回退到原版渲染）。
@@ -129,7 +131,8 @@ public final class HeldItemInfoRenderer {
 		}
 		List<Line> remeasured = new ArrayList<>(lines.size());
 		for (Line line : lines) {
-			remeasured.add(new Line(line.text(), client.font.width(line.text())));
+			remeasured.add(new Line(line.text(), line.text().getVisualOrderText(),
+				client.font.width(line.text())));
 		}
 		lines = remeasured;
 		maxWidth = -1;
@@ -219,7 +222,7 @@ public final class HeldItemInfoRenderer {
 	private static List<Line> toLines(List<Component> texts, Font font) {
 		List<Line> result = new ArrayList<>(texts.size());
 		for (Component text : texts) {
-			result.add(new Line(text, font.width(text)));
+			result.add(new Line(text, text.getVisualOrderText(), font.width(text)));
 		}
 		return result;
 	}
@@ -272,7 +275,7 @@ public final class HeldItemInfoRenderer {
 		int index = 0;
 		for (Line line : lines) {
 			int x = (graphics.guiWidth() - line.width()) / 2;
-			graphics.text(font, line.text(), x, textY, textColor);
+			graphics.text(font, line.visual(), x, textY, textColor);
 			textY += lineHeight;
 			if (index == 0 && functions.heldItemInfoShowName) {
 				textY += functions.heldItemInfoItemNameSpacing;

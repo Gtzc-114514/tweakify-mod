@@ -10,6 +10,7 @@ import net.minecraft.client.gui.contextualbar.LocatorBar;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -25,6 +26,10 @@ public abstract class ExperienceBarAlwaysShowXpMixin {
 	@Final
 	private Minecraft minecraft;
 
+	// LocatorBar 只有 final Minecraft 字段，没有跨帧状态，复用实例与每帧新建等价。
+	@Unique
+	private LocatorBar tweakify$locatorBar;
+
 	@Inject(method = "extractRenderState", at = @At("RETURN"))
 	private void tweakify$overlayLocatorMarkers(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker,
 												CallbackInfo ci) {
@@ -36,6 +41,11 @@ public abstract class ExperienceBarAlwaysShowXpMixin {
 		if (this.minecraft.level == null || this.minecraft.getCameraEntity() == null) {
 			return;
 		}
-		new LocatorBar(this.minecraft).extractRenderState(graphics, deltaTracker);
+		LocatorBar locatorBar = this.tweakify$locatorBar;
+		if (locatorBar == null) {
+			locatorBar = new LocatorBar(this.minecraft);
+			this.tweakify$locatorBar = locatorBar;
+		}
+		locatorBar.extractRenderState(graphics, deltaTracker);
 	}
 }
