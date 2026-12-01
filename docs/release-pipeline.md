@@ -1075,6 +1075,36 @@ v1.0.2 之后累积的 CI 改动在本次发布首次真实生效，版本一致
 > 压缩刷新请求，避免 `tick` 注入失效时重复消息次数不刷新；正常路径仅多一次布尔检查。
 > 探针统计不变（100/103/75/69）。本地 `gradlew test` 与 `gradlew loaderTest` 全部通过。
 
+## 验证记录：v1.3.1 发布
+
+本次为性能收尾版本（HUD、配置界面与 Mixin 热路径每帧开销优化，显示范围与逐帧输出不变）；`release.yml` 无改动：
+
+| 项 | 值 |
+| --- | --- |
+| Run ID | `46726574982` |
+| 对应提交 | `393eaeb`（`v1.3.1` 标签提交；含 1.3.1 版本号、notes、README、版本索引） |
+| 触发 | push tag `v1.3.1` |
+| 结论 | **success**（job 耗时 1 分 26 秒） |
+| 步骤结果 | `release.yml` 定义的 **11 个步骤全部通过** |
+
+关键验证点：
+
+| 步骤 | 验证内容 | 结果 |
+| --- | --- | --- |
+| `resolve mod version` | 从 `gradle.properties` 解析出 `1.3.1` | ✅ |
+| `verify tag matches mod version` | 标签 `v1.3.1` 去前缀后与版本 `1.3.1` 一致 | ✅ |
+| `verify jar mod version` | jar 内 `fabric.mod.json` 的 `1.3.1` 与版本一致 | ✅ |
+| `resolve release notes` | 找到非空的 `docs/release-notes/v1.3.1.md`，`body_path` 生效 | ✅ |
+| `create GitHub Release` | Release 已创建（非 draft / 非 prerelease），正文以手写标题 `## Tweakify Mod 1.3.1` 开头并含 compare 链接 | ✅ |
+
+产物：`tweakify-mod-1.3.1.jar`（1,346,858 字节）、`tweakify-mod-1.3.1-sources.jar`（1,022,382 字节）。
+
+同时 main 分支 push 触发的 `build.yml`（run `46726547895`，Windows compile 55 秒、build 1 分 15 秒）同为 success。
+
+> 备注：本版本为纯性能收尾（HUD/配置界面/进度界面/创造栏与 Mixin 热路径的缓存、分配与反射清理），
+> 显示范围与逐帧输出保持不变；探针统计不变（100/103/75/69）。本地 `gradlew test`（170 类）
+> 与 `gradlew loaderTest`（2 类）全部通过。
+
 ## 已知但决定不改的点
 
 | # | 位置 | 内容 | 不修理由 |
