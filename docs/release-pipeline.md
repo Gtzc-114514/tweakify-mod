@@ -3,7 +3,7 @@
 本文档说明 `.github/workflows/release.yml` 的触发条件、步骤顺序、失败语义与已知取舍，
 方便回看而不用翻提交记录与聊天记录。
 
-**基线**：`release.yml` 以提交 `414f1ec`（2026-11-16，`action-gh-release` v2 → v3）为准；本文件随 main 演进，
+**基线**：`release.yml` 以提交 `0f81e7a`（2026-11-22，优先使用 main 的最新发布说明）为准；此前 `414f1ec`（2026-11-16）已完成 `action-gh-release` v2 → v3 升级。本文件随 main 演进，
 该文件后续变动时以实际文件为准，步骤名与数量请以 `- name:` 原文重新核对。
 
 ## 触发条件
@@ -1104,6 +1104,36 @@ v1.0.2 之后累积的 CI 改动在本次发布首次真实生效，版本一致
 > 备注：本版本为纯性能收尾（HUD/配置界面/进度界面/创造栏与 Mixin 热路径的缓存、分配与反射清理），
 > 显示范围与逐帧输出保持不变；探针统计不变（100/103/75/69）。本地 `gradlew test`（170 类）
 > 与 `gradlew loaderTest`（2 类）全部通过。
+
+## 验证记录：v1.3.2 发布
+
+本次为功能版本（聊天框上移、可拖动资源包）与 26.3 鼠标左键判定 / 拖动触发修复；`release.yml` 自 v1.3.1 起无改动：
+
+| 项 | 值 |
+| --- | --- |
+| Run ID | `46927597224` |
+| 对应提交 | `665b1c4`（`v1.3.2` 标签提交；含 1.3.2 版本号、notes、README、版本索引） |
+| 触发 | push tag `v1.3.2` |
+| 结论 | **success**（job 耗时 1 分 04 秒，run 1 分 08 秒） |
+| 步骤结果 | `release.yml` 定义的 **11 个步骤全部通过** |
+
+关键验证点：
+
+| 步骤 | 验证内容 | 结果 |
+| --- | --- | --- |
+| `resolve mod version` | 从 `gradle.properties` 解析出 `1.3.2` | ✅ |
+| `verify tag matches mod version` | 标签 `v1.3.2` 去前缀后与版本 `1.3.2` 一致 | ✅ |
+| `verify jar mod version` | jar 内 `fabric.mod.json` 的 `1.3.2` 与版本一致 | ✅ |
+| `resolve release notes` | 找到非空的 `docs/release-notes/v1.3.2.md`，`body_path` 生效 | ✅ |
+| `create GitHub Release` | Release 已创建（非 draft / 非 prerelease），正文以手写标题 `## Tweakify Mod 1.3.2` 开头并含 compare 链接 | ✅ |
+
+产物：`tweakify-mod-1.3.2.jar`（1,357,779 字节）、`tweakify-mod-1.3.2-sources.jar`（1,034,569 字节）。
+
+同时 main 分支 push 触发的 `build.yml`（run `46927578080`，Windows compile 与 build 均 1 分 03 秒，run 1 分 07 秒）同为 success。
+
+> 备注：本版本新增 `chatRaise`（聊天框上移）与 `draggableResourcePacks`（可拖动资源包），并修复
+> 26.3 `MouseButtonEvent.isLeft()` 误判导致的拖动 / 框选失效；探针统计不变。本地 `gradlew test`（172 类）、
+> `gradlew loaderTest`（3 类）与 `gradlew build -PskipGameTest` 全部通过。
 
 ## 已知但决定不改的点
 
