@@ -1,5 +1,7 @@
 package com.gtzc.tweakify.client.state;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 /**
  * 资源包拖动排序的纯计算规则：起拖区域、插入槽位与预览位移。
  *
@@ -13,6 +15,13 @@ public final class ResourcePackDragRules {
 	public static final int ICON_ZONE_WIDTH = 32;
 
 	private ResourcePackDragRules() {
+	}
+
+	// 鼠标左键判定：26.3 的 MOUSE_BUTTON_LEFT = 1。
+	// 不能用 MouseButtonEvent.isLeft()：它比较的是键盘左方向键（KEY_LEFT = 80），
+	// 对鼠标事件永远返回 false，会让拖动逻辑完全不生效。
+	public static boolean isLeftButton(int button) {
+		return button == InputConstants.MOUSE_BUTTON_LEFT;
 	}
 
 	// 只有落在行内、且避开左侧图标区的位置才能起拖。

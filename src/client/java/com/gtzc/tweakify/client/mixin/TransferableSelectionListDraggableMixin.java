@@ -22,15 +22,20 @@ import org.spongepowered.asm.mixin.Unique;
 import java.util.List;
 
 /**
- * 可拖动资源包：在「已选择」列表里按住条目拖动排序。
+ * 可拖动资源包：资源包界面的两个列表都支持按住条目拖动排序。
  *
- * <p>交互与原版一致地分工——图标/选择按钮/上下移动箭头仍由原版点击处理，
- * 从条目名称/说明区域起拖才由本 Mixin 接管。拖动过程中只做视觉预览：
- * 被拖行改画在指针下，其它行按目标槽位临时平移；松手时才调用
- * {@link MovablePackEntry#tweakify$moveTo(int)} 一次性重排模型并刷新列表。
+ * <p>交互与上游 draggable_lists 一致：拖动中只做视觉预览（被拖行画在指针下、
+ * 其它行按目标槽位临时平移），松手时才一次性重排模型并复用原版
+ * {@code onListChanged → updateList} 完成刷新与焦点恢复。
  *
- * <p>两个列表共用同一个类，只对「已选择」条目生效（{@code isSelected}），
- * 且搜索框有关键词时暂不接管：过滤后的显示下标与模型下标不再一一对应。
+ * <p>26.3 的 {@code MouseButtonEvent.isLeft()} 判断的是<b>键盘左方向键</b>
+ *（{@code InputConstants.KEY_LEFT = 80}），鼠标左键编码是 {@code MOUSE_BUTTON_LEFT = 1}。
+ * 这里统一用 {@link ResourcePackDragRules#isLeftButton(int)}，否则所有鼠标拖动都会被
+ * 当成“非左键”直接放行，功能完全没有效果。
+ *
+ * <p>「已选择」列表的重排会写回最终顺序；「可用」列表的拖动只影响本次界面显示，
+ * 与原版刷新（重新扫描资源包）前的行为一致。固定位置的原版包不可拖动；
+ * 搜索框有关键词（过滤生效）时暂不接管拖动，避免显示下标与模型下标错位。
  */
 @Mixin(TransferableSelectionList.class)
 public abstract class TransferableSelectionListDraggableMixin
@@ -40,6 +45,10 @@ public abstract class TransferableSelectionListDraggableMixin
 	private static final int TWEAKIFY$EDGE_MARGIN = 8;
 	@Unique
 	private static final double TWEAKIFY$EDGE_SCROLL_DIVISOR = 5.0;
+
+	// 起拖最小位移：单击/双击时行内微小抖动不应闪出拖动预览。
+	@Unique
+	private static final double TWEAKIFY$MIN_DRAG_DISTANCE = 3.0;
 
 	@Shadow
 	@Final
@@ -57,14 +66,14 @@ public abstract class TransferableSelectionListDraggableMixin
 	private double tweakify$grabOffsetX;
 	@Unique
 	private double tweakify$grabOffsetY;
+	// 最近一次拖动事件的指针 y：边缘自动滚动在渲染帧里推进，需要记住指针位置。
+	@Unique
+	private double tweakify$dragMouseY;
 	// 边缘自动滚动的计时起点与起始滚动位置；0 表示当前没有在边缘悬停。
 	@Unique
 	private long tweakify$edgeScrollStartMillis;
 	@Unique
 	private double tweakify$edgeScrollOrigin;
-	// 最近一次拖动事件的指针 y：边缘自动滚动在渲染帧里推进，需要记住指针位置。
-	@Unique
-	private double tweakify$dragMouseY;
 	// 按下点：拖动判定必须基于按下位置而不是首个拖拽事件的位置，
 	// 否则按在滚动条/图标区后指针移出一点点就会被误判成拖动。
 	@Unique
@@ -74,10 +83,6 @@ public abstract class TransferableSelectionListDraggableMixin
 	@Unique
 	private double tweakify$pressY;
 
-	// 起拖最小位移：单击/双击时行内微小抖动不应闪出拖动预览。
-	@Unique
-	private static final double TWEAKIFY$MIN_DRAG_DISTANCE = 3.0;
-
 	// Mixin 类必须能通过编译：运行时不会调用这个构造器（目标类构造器不会被替换）。
 	private TransferableSelectionListDraggableMixin(Minecraft minecraft, int width, int height, int top, int bottom) {
 		super(minecraft, width, height, top, bottom);
@@ -85,7 +90,7 @@ public abstract class TransferableSelectionListDraggableMixin
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (event.isLeft()) {
+		if (ResourcePackDragRules.isLeftButton(event.button())) {
 			// 只记录按下点，点击结果完全交给原版：图标/选择按钮/上下箭头不受影响。
 			this.tweakify$pressEntry = this.getEntryAtPosition(event.x(), event.y());
 			this.tweakify$pressX = event.x();
@@ -106,7 +111,8 @@ public abstract class TransferableSelectionListDraggableMixin
 			this.tweakify$updateTarget(event.y());
 			return true;
 		}
-		if (!event.isLeft() || !this.tweakify$beginDrag(event.x(), event.y())) {
+		if (!ResourcePackDragRules.isLeftButton(event.button())
+			|| !this.tweakify$beginDrag(event.x(), event.y())) {
 			return super.mouseDragged(event, dragX, dragY);
 		}
 		return true;
@@ -119,7 +125,7 @@ public abstract class TransferableSelectionListDraggableMixin
 			return super.mouseReleased(event);
 		}
 		// 只认左键松手：拖动期间按到其它键并释放不应结束当前拖动。
-		if (!event.isLeft()) {
+		if (!ResourcePackDragRules.isLeftButton(event.button())) {
 			return true;
 		}
 		TransferableSelectionList.PackEntry dragged = this.tweakify$draggedEntry;
@@ -231,10 +237,10 @@ public abstract class TransferableSelectionListDraggableMixin
 		if (!ResourcePackDragRules.canStartDrag(this.tweakify$pressX, packEntry.getContentX(), this.getRowRight())) {
 			return false;
 		}
+		// 两个列表都可重排各自的内容；固定位置的原版包仍不可拖动。
 		PackSelectionModel.Entry pack =
 			((TransferableSelectionListPackEntryAccessor) packEntry).tweakify$getPack();
-		// 只拖「已选择」列表里的普通资源包：未选择列表与固定位置的原版包不参与排序。
-		if (!pack.isSelected() || pack.isFixedPosition()) {
+		if (pack.isFixedPosition()) {
 			return false;
 		}
 		int index = this.children().indexOf(packEntry);

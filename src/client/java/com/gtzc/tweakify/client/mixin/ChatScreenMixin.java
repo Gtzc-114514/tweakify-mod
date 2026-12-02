@@ -6,6 +6,7 @@ import com.gtzc.tweakify.client.state.ChatSelectionState;
 import com.gtzc.tweakify.config.TweakifyModConfig;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -157,7 +158,9 @@ public class ChatScreenMixin {
 	@Inject(method = "mouseClicked", at = @At("HEAD"))
 	private void tweakify$beginSelection(MouseButtonEvent event, boolean isRealMouse,
 										 CallbackInfoReturnable<Boolean> cir) {
-		if (event.isLeft()) {
+		// 26.3 的 MouseButtonEvent.isLeft() 判断的是键盘左方向键（KEY_LEFT = 80），
+		// 鼠标左键编码是 MOUSE_BUTTON_LEFT = 1；用错会让框选永远不开始。
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 			ChatSelectionState.begin(event.x(), event.y());
 		} else {
 			ChatSelectionState.clear();

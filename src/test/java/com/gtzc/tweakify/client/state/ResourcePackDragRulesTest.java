@@ -1,5 +1,6 @@
 package com.gtzc.tweakify.client.state;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -13,6 +14,17 @@ class ResourcePackDragRulesTest {
 	// 显示下标 0 是标题行（高 13），资源包行高 36。
 	private static final int[] ROW_TOPS = {0, 20, 56, 92, 128};
 	private static final int[] ROW_BOTTOMS = {13, 56, 92, 128, 164};
+
+	@Test
+	void leftButtonUsesMouseCodeNotKeyboardArrowCode() {
+		assertTrue(ResourcePackDragRules.isLeftButton(InputConstants.MOUSE_BUTTON_LEFT),
+			"鼠标左键（26.3 编码为 1）必须被识别为左键");
+		assertFalse(ResourcePackDragRules.isLeftButton(InputConstants.MOUSE_BUTTON_RIGHT));
+		// 回归：26.3 的 MouseButtonEvent.isLeft() 实际比较键盘左方向键 80，
+		// 之前用它做判定导致整个拖动功能完全没有效果。
+		assertFalse(ResourcePackDragRules.isLeftButton(InputConstants.KEY_LEFT),
+			"键盘左方向键不是鼠标左键");
+	}
 
 	@Test
 	void startDragAvoidsVanillaIconZone() {
