@@ -13,7 +13,6 @@ import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.PlayerSkin;
 
 import java.util.List;
@@ -55,7 +54,8 @@ public final class ChatDecorRenderer {
 			return;
 		}
 		int entryHeight = (int) (9.0 * (minecraft.options.chatLineSpacing().get() + 1.0));
-		int chatBottom = Mth.floor((float) (graphics.guiHeight() - 40) / (float) scale);
+		int chatBottom = ChatBetterState.chatBottom(graphics.guiHeight(), scale,
+			ChatBetterState.chatRaise(functions));
 		int guiTicks = minecraft.gui.hud.getGuiTicks();
 		float textOpacity = (float) (minecraft.options.chatOpacity().get() * 0.9 + 0.1);
 		boolean full = ChatBetterState.isFullFormat(functions.chatTimestampFormat);

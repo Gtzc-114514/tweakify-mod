@@ -12,6 +12,7 @@ import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.PlayerSkin;
 
 import java.time.Instant;
@@ -360,6 +361,27 @@ public final class ChatBetterState {
 		int timestampWidth = functions.chatTimestamp
 			? timestampWidth(font, isFullFormat(functions.chatTimestampFormat)) : 0;
 		return decorWidth(functions.chatTimestamp, timestampWidth, functions.chatHeads);
+	}
+
+	// ---- 整体上移 ----
+
+	// 原版聊天底边留白（像素），与 ChatComponent.BOTTOM_MARGIN 保持一致。
+	public static final int CHAT_BOTTOM_MARGIN = 40;
+
+	// 当前配置下的上移量：更好的聊天框关闭或数值非法时按 0（原版位置）处理。
+	public static int chatRaise(FunctionConfig functions) {
+		if (functions == null || !functions.betterChat) {
+			return 0;
+		}
+		return Mth.clamp(functions.chatRaise,
+			TweakifyModConfig.MIN_CHAT_RAISE, TweakifyModConfig.MAX_CHAT_RAISE);
+	}
+
+	// 聊天坐标系中的底边：与 ChatComponent 的 (screenHeight - 40) / scale 一致，再减去上移量。
+	// 上移量按屏幕像素计，先减后除缩放，改聊天缩放时上移距离不变。
+	public static int chatBottom(int screenHeight, double scale, int raise) {
+		int margin = CHAT_BOTTOM_MARGIN + Math.max(0, raise);
+		return Mth.floor((float) (screenHeight - margin) / (float) scale);
 	}
 
 	public static boolean isFullFormat(String format) {

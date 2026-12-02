@@ -2137,6 +2137,9 @@
   "tweakify-mod.config.general.prettyName.rightClickHarvestExperienceType": "Опыт за сбор",
   "tweakify-mod.config.general.name.registryPickerEntityModels": "Модели сущностей в выборе",
   "tweakify-mod.config.general.prettyName.registryPickerEntityModels": "Модели сущностей в выборе",
+  "tweakify-mod.config.general.name.draggableResourcePacks": "Перетаскивание наборов ресурсов",
+  "tweakify-mod.config.general.prettyName.draggableResourcePacks": "Перетаскивание наборов ресурсов",
+  "tweakify-mod.config.general.comment.draggableResourcePacks": "Перетаскивайте записи в списке выбранных наборов ресурсов, чтобы изменить порядок: тяните за область названия/описания и отпустите над нужной строкой. Значок и стрелки работают как в оригинале. При активном поиске перетаскивание отключено.",
   "tweakify-mod.config.general.name.commandUsageHint": "Улучшенная подсказка команд",
   "tweakify-mod.config.general.prettyName.commandUsageHint": "Улучшенная подсказка команд",
   "tweakify-mod.config.general.comment.commandUsageHint": "Показывает аргументы использования каждой команды справа в списке автодополнения (без имени команды). Действует только для имён команд и подкоманд; подсказки параметров (ID предметов, имена игроков) не меняются.",
@@ -2164,5 +2167,8 @@
   "tweakify-mod.config.general.name.chatHistoryLimit": "Лимит истории чата",
   "tweakify-mod.config.general.prettyName.chatHistoryLimit": "Лимит истории чата",
   "tweakify-mod.config.general.comment.chatHistoryLimit": "Максимум хранимой истории чата (50-1000, для числа сообщений и строк); в оригинале фиксировано 100.",
+  "tweakify-mod.config.general.name.chatRaise": "Подъём чата",
+  "tweakify-mod.config.general.prettyName.chatRaise": "Подъём чата",
+  "tweakify-mod.config.general.comment.chatRaise": "Вертикальное смещение всего содержимого чата в пикселях (0-160). Увеличьте, чтобы чат не перекрывал HUD здоровья/брони; 0 — позиция оригинала.",
   "tweakify-mod.command.label.betterChat": "Улучшенный чат"
 }

@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class BetterChatConfigTest {
 	private static final List<String> SUB_OPTIONS = List.of(
 		"chatTimestamp", "chatTimestampFormat", "chatHeads", "chatCompact", "chatHistoryLimit",
-		"chatInputMemory", "chatFadeProgressBar", "chatTextSelection");
+		"chatRaise", "chatInputMemory", "chatFadeProgressBar", "chatTextSelection");
 
 	@Test
 	void chatIsFunctionRoot() {
@@ -72,5 +72,9 @@ class BetterChatConfigTest {
 			config.getString("chatTimestampFormat"), "时间戳默认使用完整格式");
 		assertEquals(TweakifyModConfig.DEFAULT_CHAT_HISTORY_LIMIT,
 			config.getInteger("chatHistoryLimit"), "历史数量默认与原版一致");
+		assertEquals(TweakifyModConfig.DEFAULT_CHAT_RAISE,
+			config.getInteger("chatRaise"), "聊天上移默认启用，避开底部生命/盔甲 HUD");
+		assertTrue(TweakifyModConfig.MIN_CHAT_RAISE >= 0 && TweakifyModConfig.MAX_CHAT_RAISE > 0,
+			"上移距离允许范围必须包含 0 与原版位置以上的正值");
 	}
 }

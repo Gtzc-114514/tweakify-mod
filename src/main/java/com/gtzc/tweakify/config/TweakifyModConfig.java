@@ -515,6 +515,12 @@ public class TweakifyModConfig {
 	public static final int MAX_CHAT_HISTORY_LIMIT = 1000;
 	public static final int DEFAULT_CHAT_HISTORY_LIMIT = 100;
 
+	// 更好的聊天框：聊天内容整体上移距离（屏幕像素，0 = 原版位置）。
+	// 原版底边留白固定 40 像素，上移后聊天不再压住生命/盔甲等底部 HUD。
+	public static final int MIN_CHAT_RAISE = 0;
+	public static final int MAX_CHAT_RAISE = 160;
+	public static final int DEFAULT_CHAT_RAISE = 20;
+
 	// 聊天框选颜色。
 	public static final String CHAT_SELECTION_BLUE = "blue";
 	public static final String CHAT_SELECTION_GREEN = "green";

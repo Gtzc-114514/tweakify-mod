@@ -1052,4 +1052,10 @@ public final class FunctionConfigOptions {
 		"chatHistoryLimit", TweakifyModConfig.DEFAULT_CHAT_HISTORY_LIMIT,
 		TweakifyModConfig.MIN_CHAT_HISTORY_LIMIT, TweakifyModConfig.MAX_CHAT_HISTORY_LIMIT, true)
 		.apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 子设置：聊天内容整体上移距离（屏幕像素），避开生命/盔甲等底部 HUD。
+	public static final ConfigInteger CHAT_RAISE = new ConfigInteger(
+		"chatRaise", TweakifyModConfig.DEFAULT_CHAT_RAISE,
+		TweakifyModConfig.MIN_CHAT_RAISE, TweakifyModConfig.MAX_CHAT_RAISE, true)
+		.apply(ConfigOptionKeys.GENERAL_KEY);
 }

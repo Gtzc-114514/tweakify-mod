@@ -121,6 +121,17 @@ public abstract class ChatComponentBetterChatMixin {
 		return tweakify$historyLimit(original);
 	}
 
+	// 原版私有渲染入口同时服务 HUD 与聊天界面的点击命中：只改这里的底部留白常量（原版 40），
+	// 文字、背景、滚动条与点击区域会一起上移，不会出现“看得见点不到”。
+	// 用常量注入而不是参数注入：公开重载与私有重载同名，按参数槽位定位会落在公开重载上。
+	@ModifyConstant(method = "extractRenderState("
+		+ "Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;"
+		+ "IILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;)V",
+		constant = @Constant(intValue = 40))
+	private int tweakify$raiseChatBottomMargin(int margin) {
+		return margin + ChatBetterState.chatRaise(TweakifyMod.config().functions);
+	}
+
 	// 换行宽度减去左侧装饰列，避免右移后的文本溢出聊天背景。
 	@ModifyVariable(method = "addMessageToDisplayQueue", at = @At("STORE"), index = 2, require = 0)
 	private int tweakify$wrapWidth(int width) {

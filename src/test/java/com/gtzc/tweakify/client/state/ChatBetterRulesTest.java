@@ -1,5 +1,7 @@
 package com.gtzc.tweakify.client.state;
 
+import com.gtzc.tweakify.config.FunctionConfig;
+import com.gtzc.tweakify.config.TweakifyModConfig;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.client.multiplayer.chat.GuiMessageSource;
 import net.minecraft.network.chat.Component;
@@ -130,5 +132,33 @@ class ChatBetterRulesTest {
 		ChatBetterState.requestRefresh();
 		ChatBetterState.clear();
 		assertFalse(ChatBetterState.consumeRefreshRequest(), "清空聊天应丢弃待刷新标记");
+	}
+
+	@Test
+	void chatRaiseFollowsConfigAndStaysInRange() {
+		FunctionConfig functions = new TweakifyModConfig().functions;
+		functions.betterChat = true;
+		functions.chatRaise = 40;
+		assertEquals(40, ChatBetterState.chatRaise(functions), "合法值原样生效");
+
+		functions.chatRaise = TweakifyModConfig.MAX_CHAT_RAISE + 100;
+		assertEquals(TweakifyModConfig.MAX_CHAT_RAISE, ChatBetterState.chatRaise(functions),
+			"手工改大的值必须夹回上限");
+		functions.chatRaise = TweakifyModConfig.MIN_CHAT_RAISE - 5;
+		assertEquals(TweakifyModConfig.MIN_CHAT_RAISE, ChatBetterState.chatRaise(functions),
+			"负值必须夹回下限");
+
+		functions.betterChat = false;
+		functions.chatRaise = 40;
+		assertEquals(0, ChatBetterState.chatRaise(functions),
+			"更好的聊天框关闭时回到原版位置");
+	}
+
+	@Test
+	void chatBottomSubtractsRaiseBeforeChatScaling() {
+		assertEquals(440, ChatBetterState.chatBottom(480, 1.0, 0), "上移 0 时与原版底边一致");
+		assertEquals(420, ChatBetterState.chatBottom(480, 1.0, 20), "上移量按屏幕像素扣除");
+		assertEquals(220, ChatBetterState.chatBottom(480, 2.0, 0), "先除缩放再取整");
+		assertEquals(210, ChatBetterState.chatBottom(480, 2.0, 20), "缩放不影响上移距离本身");
 	}
 }

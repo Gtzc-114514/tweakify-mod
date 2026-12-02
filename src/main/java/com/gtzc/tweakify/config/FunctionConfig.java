@@ -92,7 +92,8 @@ public final class FunctionConfig extends ConfigSection {
 			FieldSanitizer.of("rightClickHarvestHungerLevel", this::sanitizeHarvestHungerLevel),
 			FieldSanitizer.of("rightClickHarvestExperienceType", this::sanitizeHarvestExperienceType),
 			FieldSanitizer.of("chatTimestampFormat", this::sanitizeChatTimestampFormat),
-			FieldSanitizer.of("chatHistoryLimit", this::sanitizeChatHistoryLimit));
+			FieldSanitizer.of("chatHistoryLimit", this::sanitizeChatHistoryLimit),
+			FieldSanitizer.of("chatRaise", this::sanitizeChatRaise));
 		// 启动期校验：新增数值/枚举字段忘记登记校验器时直接失败。
 		assertSanitizerCoverage(fieldNamesOf(this.sanitizers));
 	}
@@ -827,6 +828,9 @@ public final class FunctionConfig extends ConfigSection {
 
 	// 子设置：聊天历史最大数量（消息条数与显示行上限）。
 	public volatile int chatHistoryLimit = TweakifyModConfig.DEFAULT_CHAT_HISTORY_LIMIT;
+
+	// 子设置：聊天内容整体上移距离（屏幕像素，0 = 原版位置）；调大后不再压住生命/盔甲 HUD。
+	public volatile int chatRaise = TweakifyModConfig.DEFAULT_CHAT_RAISE;
 
 	// 卸载实体（参考 Dismount Entity）：潜行右键有乘客的船/矿车时，让上面的生物下车。
 	public volatile boolean dismountEntity = false;
@@ -1609,6 +1613,19 @@ public final class FunctionConfig extends ConfigSection {
 		}
 		LOGGER.warn("Clamping chatHistoryLimit from {} to {}", chatHistoryLimit, clamped);
 		chatHistoryLimit = clamped;
+		return true;
+	}
+
+	// 修正聊天内容上移距离。
+	private boolean sanitizeChatRaise() {
+		int clamped = clampInt(chatRaise,
+			TweakifyModConfig.MIN_CHAT_RAISE,
+			TweakifyModConfig.MAX_CHAT_RAISE);
+		if (clamped == chatRaise) {
+			return false;
+		}
+		LOGGER.warn("Clamping chatRaise from {} to {}", chatRaise, clamped);
+		chatRaise = clamped;
 		return true;
 	}
 

@@ -301,6 +301,8 @@ final class FunctionCatalogEntries {
 		entries.add(child("betterChat", "chatHeads"));
 		entries.add(child("betterChat", "chatCompact"));
 		entries.add(child("betterChat", "chatHistoryLimit"));
+		// 聊天内容整体上移：调大后不再压住生命/盔甲等底部 HUD（0 = 原版位置）。
+		entries.add(child("betterChat", "chatRaise"));
 		// 聊天框内容记忆：关闭聊天框后保留未发送的输入（保留 /tweakify 命令）。
 		entries.add(child("betterChat", "chatInputMemory", true));
 		entries.add(child("chatInputMemory", "chatInputMemoryIgnoreCommands"));

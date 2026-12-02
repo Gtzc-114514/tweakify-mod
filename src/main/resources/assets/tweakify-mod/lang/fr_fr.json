@@ -2137,6 +2137,9 @@
   "tweakify-mod.config.general.prettyName.rightClickHarvestExperienceType": "Expérience",
   "tweakify-mod.config.general.name.registryPickerEntityModels": "Modèles d'entités dans le sélecteur",
   "tweakify-mod.config.general.prettyName.registryPickerEntityModels": "Modèles d'entités dans le sélecteur",
+  "tweakify-mod.config.general.name.draggableResourcePacks": "Resource packs déplaçables",
+  "tweakify-mod.config.general.prettyName.draggableResourcePacks": "Resource packs déplaçables",
+  "tweakify-mod.config.general.comment.draggableResourcePacks": "Faites glisser les entrées de la liste des resource packs sélectionnés pour les réorganiser : commencez depuis la zone du nom/de la description et relâchez sur la ligne cible. L'icône et les flèches gardent leur comportement vanilla. Le glisser-déposer est suspendu pendant une recherche.",
   "tweakify-mod.config.general.name.commandUsageHint": "Meilleure aide des commandes",
   "tweakify-mod.config.general.prettyName.commandUsageHint": "Meilleure aide des commandes",
   "tweakify-mod.config.general.comment.commandUsageHint": "Affiche les arguments d'utilisation de chaque commande à droite de la liste de suggestions (sans le nom de la commande). Ne s'applique qu'aux noms de commandes et de sous-commandes ; les suggestions de paramètres (ID d'objets, noms de joueurs) restent inchangées.",
@@ -2164,5 +2167,8 @@
   "tweakify-mod.config.general.name.chatHistoryLimit": "Limite d'historique du chat",
   "tweakify-mod.config.general.prettyName.chatHistoryLimit": "Limite d'historique du chat",
   "tweakify-mod.config.general.comment.chatHistoryLimit": "Historique de chat maximal conservé (50-1000, appliqué au nombre de messages et de lignes) ; la vanilla est fixée à 100.",
+  "tweakify-mod.config.general.name.chatRaise": "Remontée du chat",
+  "tweakify-mod.config.general.prettyName.chatRaise": "Remontée du chat",
+  "tweakify-mod.config.general.comment.chatRaise": "Décalage vertical en pixels de tout le contenu du chat (0-160). Augmentez-le pour que le chat ne couvre plus l'interface de vie/armure ; 0 correspond à la position vanilla.",
   "tweakify-mod.command.label.betterChat": "Meilleur chat"
 }

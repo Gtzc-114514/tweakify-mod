@@ -2137,6 +2137,9 @@
   "tweakify-mod.config.general.prettyName.rightClickHarvestExperienceType": "Experience Settlement",
   "tweakify-mod.config.general.name.registryPickerEntityModels": "Entity Models in Picker",
   "tweakify-mod.config.general.prettyName.registryPickerEntityModels": "Entity Models in Picker",
+  "tweakify-mod.config.general.name.draggableResourcePacks": "Draggable Resource Packs",
+  "tweakify-mod.config.general.prettyName.draggableResourcePacks": "Draggable Resource Packs",
+  "tweakify-mod.config.general.comment.draggableResourcePacks": "Drag entries in the selected resource pack list to reorder them: start from the name/description area and release over the target row. The icon and arrow buttons keep their vanilla behavior. Dragging is paused while the search box is filtering.",
   "tweakify-mod.config.general.name.commandUsageHint": "Better Command Usage",
   "tweakify-mod.config.general.prettyName.commandUsageHint": "Better Command Usage",
   "tweakify-mod.config.general.comment.commandUsageHint": "Shows the usage arguments of each command on the right side of the command suggestion list (without the command name). Only applies to command and subcommand names; parameter suggestions such as item IDs or player names are unchanged.",
@@ -2164,5 +2167,8 @@
   "tweakify-mod.config.general.name.chatHistoryLimit": "Chat History Limit",
   "tweakify-mod.config.general.prettyName.chatHistoryLimit": "Chat History Limit",
   "tweakify-mod.config.general.comment.chatHistoryLimit": "Maximum retained chat history (50-1000, applied to the message count and displayed line limit); vanilla is fixed at 100.",
+  "tweakify-mod.config.general.name.chatRaise": "Chat Raise",
+  "tweakify-mod.config.general.prettyName.chatRaise": "Chat Raise",
+  "tweakify-mod.config.general.comment.chatRaise": "Vertical offset in pixels for all chat content (0-160). Increase it to keep chat from covering the health/armor HUD; 0 is the vanilla position.",
   "tweakify-mod.command.label.betterChat": "Better Chat"
 }

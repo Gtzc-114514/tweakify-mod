@@ -20,9 +20,8 @@ import java.util.Map;
  * 行布局与 ChatComponent 保持一致：消息从底部向上排列，行高随聊天行距设置变化。
  */
 public final class ChatSelectionState {
-	// 与 ChatComponent 内部布局一致：文本缩进 4，底部给输入框留 40，基础行高 9。
+	// 与 ChatComponent 内部布局一致：文本缩进 4，底部留白与整体上移量由 ChatBetterState 统一提供，基础行高 9。
 	private static final int MESSAGE_INDENT = 4;
-	private static final int BOTTOM_MARGIN = 40;
 	private static final int BASE_LINE_HEIGHT = 9;
 	private static final int SELECTION_COLOR = 0x5533AAFF;
 
@@ -204,8 +203,10 @@ public final class ChatSelectionState {
 		int guiHeight = client.getWindow().getGuiScaledHeight();
 		double lineSpacing = client.options.chatLineSpacing().get();
 		int lineHeight = (int) (BASE_LINE_HEIGHT * (lineSpacing + 1.0));
-		return new Layout(scale, guiHeight - BOTTOM_MARGIN, lineHeight * scale,
-			MESSAGE_INDENT * scale);
+		// 聊天上移时点击命中区域同步上移，否则框选会落在视觉位置下方。
+		int raise = ChatBetterState.chatRaise(TweakifyMod.config().functions);
+		return new Layout(scale, guiHeight - ChatBetterState.CHAT_BOTTOM_MARGIN - raise,
+			lineHeight * scale, MESSAGE_INDENT * scale);
 	}
 
 	private static Selection pointAt(Minecraft client, Layout layout, List<GuiMessage.Line> lines,

@@ -2,6 +2,7 @@ package com.gtzc.tweakify.client.mixin;
 
 import com.gtzc.tweakify.TweakifyMod;
 import com.gtzc.tweakify.client.render.ChatFadeBar;
+import com.gtzc.tweakify.client.state.ChatBetterState;
 import com.gtzc.tweakify.config.TweakifyModConfig;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -65,7 +66,8 @@ public abstract class ChatComponentFadeBarMixin {
 		}
 		int maxWidth = Mth.ceil((float) ChatComponent.getWidth(
 			minecraft.options.chatWidth().get()) / (float) scale);
-		int chatBottom = Mth.floor((float) (graphics.guiHeight() - 40) / (float) scale);
+		int chatBottom = ChatBetterState.chatBottom(graphics.guiHeight(), scale,
+			ChatBetterState.chatRaise(config.functions));
 		double lineSpacing = minecraft.options.chatLineSpacing().get();
 		int entryHeight = (int) (9.0 * (lineSpacing + 1.0));
 		float textOpacity = (float) (minecraft.options.chatOpacity().get() * 0.9 + 0.1);
