@@ -143,8 +143,8 @@ public final class GeneralConfig extends ConfigSection {
 	// 子开关：选择器里的实体条目显示模型预览；关闭后改用物品图标。
 	public volatile boolean registryPickerEntityModels = true;
 
-	// 可拖动资源包：资源包选择界面的「已选择」列表支持按住条目拖动排序，
-	// 拖到行上松开即可插入；搜索框有关键词时暂不接管拖动。
+	// 可拖动资源包：资源包选择界面的两个列表都支持按住条目拖动排序，
+	// 拖到行上松开即可插入；搜索过滤时落点按可见行换算为模型下标。
 	public volatile boolean draggableResourcePacks = true;
 
 	GeneralConfig() {

@@ -182,7 +182,7 @@ public final class GeneralConfigOptions {
 	public static final ConfigBoolean REGISTRY_PICKER_ENTITY_MODELS = new ConfigBoolean(
 		"registryPickerEntityModels", true).apply(ConfigOptionKeys.GENERAL_KEY);
 
-	// 可拖动资源包：资源包选择界面的「已选择」列表支持按住条目拖动排序。
+	// 可拖动资源包：资源包选择界面的两个列表都支持按住条目拖动排序。
 	public static final ConfigBoolean DRAGGABLE_RESOURCE_PACKS = new ConfigBoolean(
 		"draggableResourcePacks", true).apply(ConfigOptionKeys.GENERAL_KEY);
 }

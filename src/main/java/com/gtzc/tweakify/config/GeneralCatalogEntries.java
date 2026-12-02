@@ -70,7 +70,7 @@ final class GeneralCatalogEntries {
 		// 更好的条目选择器（通用标签）：字符串列表的 ID 行提供图标与图形选择器。
 		entries.add(general("betterRegistryPicker", false));
 		entries.add(child("betterRegistryPicker", "registryPickerEntityModels"));
-		// 可拖动资源包（通用标签）：已选择列表支持拖动排序。
+		// 可拖动资源包（通用标签）：两个列表都支持拖动排序。
 		entries.add(general("draggableResourcePacks", false));
 	}
 }

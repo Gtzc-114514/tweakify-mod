@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Method;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -58,7 +59,7 @@ class DraggableResourcePackMixinLoaderTest {
 			"资源包列表条目应提供读取模型对象的访问器");
 		// 搜索过滤时的落点换算依赖该实现：模型下标必须能直接从条目读回。
 		Method modelIndex = PackSelectionModel.EntryBase.class.getDeclaredMethod("tweakify$modelIndex");
-		assertTrue(modelIndex.getDeclaringClass() == PackSelectionModel.EntryBase.class,
-			"tweakify$modelIndex 应由 Mixin 合并进模型条目类");
+		assertEquals(int.class, modelIndex.getReturnType(),
+			"tweakify$modelIndex 应返回模型下标（int）");
 	}
 }
