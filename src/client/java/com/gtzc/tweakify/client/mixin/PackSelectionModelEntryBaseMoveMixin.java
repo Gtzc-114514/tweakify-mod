@@ -28,6 +28,11 @@ public abstract class PackSelectionModelEntryBaseMoveMixin implements MovablePac
 	protected abstract void move(int direction);
 
 	@Override
+	public int tweakify$modelIndex() {
+		return this.getSelfList().indexOf(this.pack);
+	}
+
+	@Override
 	public void tweakify$moveTo(int targetIndex) {
 		if (this.pack.isFixedPosition()) {
 			return;

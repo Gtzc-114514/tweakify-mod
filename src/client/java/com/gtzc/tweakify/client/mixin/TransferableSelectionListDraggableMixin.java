@@ -6,17 +6,13 @@ import com.gtzc.tweakify.client.state.ResourcePackDragRules;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSelectionList;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.packs.PackSelectionModel;
-import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
 import net.minecraft.client.gui.screens.packs.TransferableSelectionList;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 
 import java.util.List;
@@ -35,7 +31,7 @@ import java.util.List;
  *
  * <p>「已选择」列表的重排会写回最终顺序；「可用」列表的拖动只影响本次界面显示，
  * 与原版刷新（重新扫描资源包）前的行为一致。固定位置的原版包不可拖动；
- * 搜索框有关键词（过滤生效）时暂不接管拖动，避免显示下标与模型下标错位。
+ * 搜索框有关键词时同样可拖动：落点按可见行换算成模型下标再提交。
  */
 @Mixin(TransferableSelectionList.class)
 public abstract class TransferableSelectionListDraggableMixin
@@ -49,10 +45,6 @@ public abstract class TransferableSelectionListDraggableMixin
 	// 起拖最小位移：单击/双击时行内微小抖动不应闪出拖动预览。
 	@Unique
 	private static final double TWEAKIFY$MIN_DRAG_DISTANCE = 3.0;
-
-	@Shadow
-	@Final
-	private PackSelectionScreen screen;
 
 	// 当前被拖动的行；null 表示没有拖动。
 	@Unique
@@ -106,6 +98,10 @@ public abstract class TransferableSelectionListDraggableMixin
 		if (!this.tweakify$dragEnabled()) {
 			return super.mouseDragged(event, dragX, dragY);
 		}
+		if (this.tweakify$draggedEntry != null && !this.tweakify$dragEntryAlive()) {
+			// 拖动中列表被外部重建（如按住拖又按了上下移动键）：旧条目已失效，放弃本次拖动。
+			this.tweakify$clearDrag();
+		}
 		if (this.tweakify$draggedEntry != null) {
 			this.tweakify$dragMouseY = event.y();
 			this.tweakify$updateTarget(event.y());
@@ -128,6 +124,13 @@ public abstract class TransferableSelectionListDraggableMixin
 		if (!ResourcePackDragRules.isLeftButton(event.button())) {
 			return true;
 		}
+		if (!this.tweakify$dragEntryAlive()) {
+			this.tweakify$clearDrag();
+			return super.mouseReleased(event);
+		}
+		// 用松手坐标重新采样落点：最后一次拖拽事件与松手位置可能不同，
+		// 否则会出现“看着拖到了另一行，松手后顺序不变/差一行”。
+		this.tweakify$updateTarget(event.y());
 		TransferableSelectionList.PackEntry dragged = this.tweakify$draggedEntry;
 		int source = this.tweakify$dragSourceIndex;
 		int target = this.tweakify$dragTargetIndex;
@@ -138,9 +141,9 @@ public abstract class TransferableSelectionListDraggableMixin
 		if (target >= 1 && target != source) {
 			PackSelectionModel.Entry pack =
 				((TransferableSelectionListPackEntryAccessor) dragged).tweakify$getPack();
-			if (pack instanceof MovablePackEntry movable) {
-				// 显示下标 0 是标题行，模型列表从 0 开始。
-				movable.tweakify$moveTo(target - 1);
+			int modelTarget = this.tweakify$modelIndexAt(target);
+			if (pack instanceof MovablePackEntry movable && modelTarget >= 0) {
+				movable.tweakify$moveTo(modelTarget);
 			}
 		}
 		return true;
@@ -190,6 +193,9 @@ public abstract class TransferableSelectionListDraggableMixin
 
 	@Override
 	public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+		if (this.tweakify$draggedEntry != null && !this.tweakify$dragEntryAlive()) {
+			this.tweakify$clearDrag();
+		}
 		boolean dragging = this.tweakify$draggedEntry != null;
 		if (dragging) {
 			this.tweakify$advanceEdgeScroll();
@@ -202,24 +208,38 @@ public abstract class TransferableSelectionListDraggableMixin
 
 	@Unique
 	private boolean tweakify$dragEnabled() {
-		return TweakifyMod.config().general.draggableResourcePacks && this.tweakify$searchEmpty();
+		return TweakifyMod.config().general.draggableResourcePacks;
 	}
 
-	// 搜索过滤生效时显示下标与模型下标不再一一对应，暂不接管拖动。
+	// 拖动中的条目仍属于当前 children：列表被外部重建后旧条目失效。
 	@Unique
-	private boolean tweakify$searchEmpty() {
-		if (this.screen == null) {
-			return true;
+	private boolean tweakify$dragEntryAlive() {
+		return this.tweakify$draggedEntry != null
+			&& this.children().indexOf(this.tweakify$draggedEntry) >= 0;
+	}
+
+	// 可见落点 → 模型下标：取该行资源包在所属模型列表中的真实位置。
+	// 搜索过滤时可见下标与模型下标不再一一对应，必须按目标条目换算。
+	@Unique
+	private int tweakify$modelIndexAt(int displayIndex) {
+		List<TransferableSelectionList.Entry> entries = this.children();
+		if (displayIndex < 1 || displayIndex >= entries.size()) {
+			return -1;
 		}
-		EditBox search = ((PackSelectionScreenAccessor) (Object) this.screen).tweakify$getSearch();
-		return search == null || search.getValue().isEmpty();
+		if (entries.get(displayIndex) instanceof TransferableSelectionList.PackEntry targetEntry) {
+			PackSelectionModel.Entry targetPack =
+				((TransferableSelectionListPackEntryAccessor) targetEntry).tweakify$getPack();
+			if (targetPack instanceof MovablePackEntry target) {
+				return target.tweakify$modelIndex();
+			}
+		}
+		return -1;
 	}
 
 	@Unique
 	private boolean tweakify$beginDrag(double mouseX, double mouseY) {
 		TransferableSelectionList.Entry pressed = this.tweakify$pressEntry;
-		// 必须仍是按下时的那一行：高轮询鼠标一帧内跨行时不能拖起另一行的包。
-		if (pressed == null || pressed != this.getEntryAtPosition(mouseX, mouseY)) {
+		if (pressed == null) {
 			return false;
 		}
 		if (Math.abs(mouseX - this.tweakify$pressX) + Math.abs(mouseY - this.tweakify$pressY)

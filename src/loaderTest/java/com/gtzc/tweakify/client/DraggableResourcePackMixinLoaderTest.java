@@ -50,11 +50,15 @@ class DraggableResourcePackMixinLoaderTest {
 	}
 
 	@Test
-	void modelEntryImplementsMoveTarget() {
+	void modelEntryImplementsMoveTarget() throws Exception {
 		assertTrue(MovablePackEntry.class.isAssignableFrom(PackSelectionModel.EntryBase.class),
 			"资源包模型条目应实现拖动移动接口");
 		assertTrue(TransferableSelectionListPackEntryAccessor.class.isAssignableFrom(
 				TransferableSelectionList.PackEntry.class),
 			"资源包列表条目应提供读取模型对象的访问器");
+		// 搜索过滤时的落点换算依赖该实现：模型下标必须能直接从条目读回。
+		Method modelIndex = PackSelectionModel.EntryBase.class.getDeclaredMethod("tweakify$modelIndex");
+		assertTrue(modelIndex.getDeclaringClass() == PackSelectionModel.EntryBase.class,
+			"tweakify$modelIndex 应由 Mixin 合并进模型条目类");
 	}
 }

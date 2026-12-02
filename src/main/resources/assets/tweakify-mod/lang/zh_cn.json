@@ -2139,7 +2139,7 @@
   "tweakify-mod.config.general.prettyName.registryPickerEntityModels": "选择器显示实体模型",
   "tweakify-mod.config.general.name.draggableResourcePacks": "可拖动资源包",
   "tweakify-mod.config.general.prettyName.draggableResourcePacks": "可拖动资源包",
-  "tweakify-mod.config.general.comment.draggableResourcePacks": "资源包选择界面的两个列表都支持按住条目拖动排序：从名称/说明处起拖，拖到目标行松开即插入；「已选择」列表的顺序会写回，可选列表的排序只在本次界面内生效。图标与上下箭头保持原版点击行为。搜索框有关键词时暂不接管拖动。",
+  "tweakify-mod.config.general.comment.draggableResourcePacks": "资源包选择界面的两个列表都支持按住条目拖动排序：从名称/说明处起拖，拖到目标行松开即插入；「已选择」列表的顺序会写回，可选列表的排序只在本次界面内生效。图标与上下箭头保持原版点击行为。搜索框有关键词时同样可拖动，落点按可见行换算为列表中的实际位置。",
   "tweakify-mod.config.general.name.commandUsageHint": "更好的指令了解",
   "tweakify-mod.config.general.prettyName.commandUsageHint": "更好的指令了解",
   "tweakify-mod.config.general.comment.commandUsageHint": "命令补全列表在每条指令右侧显示该指令的用法参数（不含指令名）；只对指令/子指令名生效，物品 ID、玩家名等参数补全不显示。",

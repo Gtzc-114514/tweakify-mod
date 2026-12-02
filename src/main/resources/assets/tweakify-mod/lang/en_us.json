@@ -2139,7 +2139,7 @@
   "tweakify-mod.config.general.prettyName.registryPickerEntityModels": "Entity Models in Picker",
   "tweakify-mod.config.general.name.draggableResourcePacks": "Draggable Resource Packs",
   "tweakify-mod.config.general.prettyName.draggableResourcePacks": "Draggable Resource Packs",
-  "tweakify-mod.config.general.comment.draggableResourcePacks": "Drag entries in either resource pack list to reorder them: start from the name/description area and release over the target row. The selected list order is saved, while the available list order only lasts for the current screen. The icon and arrow buttons keep their vanilla behavior. Dragging is paused while the search box is filtering.",
+  "tweakify-mod.config.general.comment.draggableResourcePacks": "Drag entries in either resource pack list to reorder them: start from the name/description area and release over the target row. The selected list order is saved, while the available list order only lasts for the current screen. The icon and arrow buttons keep their vanilla behavior. Dragging also works while the search box is filtering; the drop position is mapped to the actual list position.",
   "tweakify-mod.config.general.name.commandUsageHint": "Better Command Usage",
   "tweakify-mod.config.general.prettyName.commandUsageHint": "Better Command Usage",
   "tweakify-mod.config.general.comment.commandUsageHint": "Shows the usage arguments of each command on the right side of the command suggestion list (without the command name). Only applies to command and subcommand names; parameter suggestions such as item IDs or player names are unchanged.",
