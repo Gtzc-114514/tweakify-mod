@@ -1135,6 +1135,36 @@ v1.0.2 之后累积的 CI 改动在本次发布首次真实生效，版本一致
 > 26.3 `MouseButtonEvent.isLeft()` 误判导致的拖动 / 框选失效；探针统计不变。本地 `gradlew test`（172 类）、
 > `gradlew loaderTest`（3 类）与 `gradlew build -PskipGameTest` 全部通过。
 
+## 验证记录：v1.3.3 发布
+
+本次为功能版本（高亮预设编辑器重构、内嵌实体选择器、图形/Tab 补全、配置 V7 迁移），并修复配置档案编辑器重复模糊崩溃；`release.yml` 自 v1.3.1 起无改动：
+
+| 项 | 值 |
+| --- | --- |
+| Run ID | `47633945939` |
+| 对应提交 | `f2f4992`（`v1.3.3` 标签提交；含 1.3.3 版本号、notes、README、版本索引） |
+| 触发 | push tag `v1.3.3` |
+| 结论 | **success**（job 耗时 1 分 28 秒，run 1 分 39 秒） |
+| 步骤结果 | `release.yml` 定义的 **11 个步骤全部通过** |
+
+关键验证点：
+
+| 步骤 | 验证内容 | 结果 |
+| --- | --- | --- |
+| `resolve mod version` | 从 `gradle.properties` 解析出 `1.3.3` | ✅ |
+| `verify tag matches mod version` | 标签 `v1.3.3` 去前缀后与版本 `1.3.3` 一致 | ✅ |
+| `verify jar mod version` | jar 内 `fabric.mod.json` 的 `1.3.3` 与版本一致 | ✅ |
+| `resolve release notes` | 找到非空的 `docs/release-notes/v1.3.3.md`，`body_path` 生效 | ✅ |
+| `create GitHub Release` | Release 已创建（非 draft / 非 prerelease），正文以手写标题 `## Tweakify Mod 1.3.3` 开头并含 compare 链接 | ✅ |
+
+产物：`tweakify-mod-1.3.3.jar`（1,403,225 字节）、`tweakify-mod-1.3.3-sources.jar`（1,063,521 字节）。
+
+同时 main 分支 push 触发的 `build.yml`（run `47633930812`，Windows compile 1 分 07 秒、build 1 分 32 秒，run 2 分 29 秒）同为 success。
+
+> 备注：本版本将固定三预设重构为可自由增删排序的高亮预设列表，编辑页内嵌实体选择器并保留图形选择器与 Tab 补全；
+> 配置升级到 V7，旧主配置与配置档案均迁移到 `highlightPresets`。本地 `gradlew test`（175 类、1079 例）、
+> `gradlew loaderTest`（3 类、4 例）与完整 `gradlew build`（含 GameTest）全部通过。
+
 ## 已知但决定不改的点
 
 | # | 位置 | 内容 | 不修理由 |
