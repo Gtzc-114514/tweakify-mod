@@ -185,6 +185,46 @@ final class ConfigMigration {
 		return mapped;
 	}
 
+	// 版本 7：固定三个高亮预设改为可自由增删的预设列表。
+	// 旧字段已从配置类移除，Gson 会忽略它们，因此从原始 JSON 读取后写入新的编码列表；
+	// 只保留“已启用或有选择器”的旧预设，避免给所有人凭空添加三个空预设。
+	// 以键是否存在为准而不是只看版本号：迁移写入新键后不会重复执行，
+	// 同时也能修复「版本已升到 7、但上次写盘中断导致旧键残留」的配置。
+	static boolean migrateHighlightPresets(TweakifyModConfig config, JsonObject root) {
+		JsonElement current = root.get(TweakifyModConfig.HIGHLIGHT_PRESETS_FIELD);
+		// JSON null 视为缺键：旧配置里同时残留旧键时仍应迁移；显式空数组 [] 表示用户已清空，
+		// 必须保留这个意图，不能再从旧键复活预设。
+		boolean hasCurrentValue = current != null && !current.isJsonNull();
+		if (hasCurrentValue) {
+			return false;
+		}
+		boolean hasLegacy = false;
+		List<HighlightPreset> presets = new ArrayList<>();
+		for (int index = 1; index <= 3; index++) {
+			String prefix = "highlightPreset" + index;
+			hasLegacy |= root.has(prefix) || root.has(prefix + "Style")
+				|| root.has(prefix + "Color") || root.has(prefix + "Entities");
+			boolean enabled = legacyBoolean(root, prefix);
+			String style = legacyStringOrDefault(root, prefix + "Style",
+				TweakifyModConfig.ENTITY_HIGHLIGHT_PRESET_INHERIT);
+			String color = legacyStringOrDefault(root, prefix + "Color",
+				TweakifyModConfig.ENTITY_HIGHLIGHT_PRESET_INHERIT);
+			List<String> entities = EntityHighlightMatcher.sanitizeSelectors(
+				legacyStringList(root, prefix + "Entities"));
+			if (!enabled && entities.isEmpty()) {
+				continue;
+			}
+			presets.add(new HighlightPreset("Preset " + index, enabled, style, color, entities));
+		}
+		if (!hasLegacy) {
+			return false;
+		}
+		config.setStringList(TweakifyModConfig.HIGHLIGHT_PRESETS_FIELD,
+			HighlightPresetCodec.encodeAll(presets));
+		LOGGER.info("Migrating legacy highlight presets into {} entries", presets.size());
+		return true;
+	}
+
 	// 旧配置文件缺少物品列表键时补回默认值。
 	// 这三个列表的空列表语义是“不做任何限制”，而不是“使用默认值”：
 	// Gson 反序列化缺键会保留字段初始化器的空列表，对应功能就会静默失效。
@@ -216,6 +256,26 @@ final class ConfigMigration {
 		JsonElement value = root.get(key);
 		return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean()
 			&& value.getAsBoolean();
+	}
+
+	private static String legacyStringOrDefault(JsonObject root, String key, String fallback) {
+		JsonElement value = root.get(key);
+		return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString()
+			&& !value.getAsString().isBlank() ? value.getAsString() : fallback;
+	}
+
+	private static List<String> legacyStringList(JsonObject root, String key) {
+		JsonElement value = root.get(key);
+		if (value == null || !value.isJsonArray()) {
+			return List.of();
+		}
+		List<String> result = new ArrayList<>();
+		for (JsonElement element : value.getAsJsonArray()) {
+			if (element != null && element.isJsonPrimitive()) {
+				result.add(element.getAsString());
+			}
+		}
+		return result;
 	}
 
 	private static String legacyString(JsonObject root, String key) {

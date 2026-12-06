@@ -18,6 +18,6 @@ public class EntityRendererOutlineMixin {
 		target = "Lnet/minecraft/world/entity/Entity;getTeamColor()I"))
 	private int tweakify$overrideHighlightColor(int original, Entity entity, EntityRenderState state,
 										float partialTick) {
-		return EntityHighlightState.outlineColor(entity, original);
+		return EntityHighlightState.outlineColor(entity, original, partialTick);
 	}
 }

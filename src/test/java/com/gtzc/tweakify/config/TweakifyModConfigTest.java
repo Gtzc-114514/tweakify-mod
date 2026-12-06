@@ -39,6 +39,7 @@ import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -96,6 +97,11 @@ class TweakifyModConfigTest {
 
 	private Path configPath() {
 		return tempDir.resolve("tweakify-mod.json");
+	}
+
+	private static HighlightPreset preset(String name, boolean enabled, String... entities) {
+		return new HighlightPreset(name, enabled, TweakifyModConfig.ENTITY_HIGHLIGHT_PRESET_INHERIT,
+			TweakifyModConfig.ENTITY_HIGHLIGHT_PRESET_INHERIT, List.of(entities));
 	}
 
 	// 直接按字段名写入原始值：模拟 Gson 把 JSON null / 非法内容赋给字段的结果。
@@ -264,14 +270,14 @@ class TweakifyModConfigTest {
 			Files.writeString(path, """
 				{
 				  "restrictedOffhandItems": null,
-				  "highlightPreset1Entities": null
+				  "highlightPresets": null
 				}
 				""");
 
 			TweakifyModConfig config = TweakifyModConfig.load(path);
 
 			assertTrue(config.getRestrictedOffhandItems().isEmpty(), "null list should load as an empty list");
-			assertTrue(config.getHighlightPreset1Entities().isEmpty());
+			assertTrue(config.getHighlightPresets().isEmpty());
 			String rewritten = Files.readString(path);
 			assertTrue(rewritten.contains("\"restrictedOffhandItems\": []"),
 				"null list should be rewritten as an empty array");
@@ -767,6 +773,118 @@ class TweakifyModConfigTest {
 			TweakifyModConfig config = TweakifyModConfig.load(path);
 
 			assertEquals(List.of("waving"), config.functions.armorStandPosePresets);
+		}
+
+		// 版本 7：旧三个固定预设迁移为预设列表，顺序保持 1 → 2 → 3；
+		// 未启用且没有选择器的空预设不写入，避免凭空多出空项。
+		@Test
+		void loadMigratesLegacyHighlightPresets() throws IOException {
+			Path path = configPath();
+			Files.writeString(path, """
+				{
+				  "configVersion": 6,
+				  "highlightPreset1": true,
+				  "highlightPreset1Entities": ["minecraft:item", "bad id!"],
+				  "highlightPreset2": true,
+				  "highlightPreset2Style": "rainbow",
+				  "highlightPreset2Color": "red",
+				  "highlightPreset2Entities": ["zombie", "minecraft:*"],
+				  "highlightPreset3": false,
+				  "highlightPreset3Entities": []
+				}
+				""");
+
+			TweakifyModConfig config = TweakifyModConfig.load(path);
+
+			assertEquals(2, config.highlightPresetCount(), "empty disabled preset 3 should be dropped");
+			HighlightPreset first = config.highlightPresetAt(0);
+			HighlightPreset second = config.highlightPresetAt(1);
+			assertNotNull(first);
+			assertNotNull(second);
+			assertEquals("Preset 1", first.name());
+			assertTrue(first.enabled());
+			assertEquals(List.of("minecraft:item"), first.entities());
+			assertEquals("Preset 2", second.name());
+			assertEquals("rainbow", second.style());
+			assertEquals("red", second.color());
+			assertEquals(List.of("minecraft:zombie", "minecraft:*"), second.entities());
+
+			String rewritten = Files.readString(path);
+			assertTrue(rewritten.contains("\"highlightPresets\""), "new preset list should be written back");
+			assertFalse(rewritten.contains("\"highlightPreset1\""), "legacy keys should be removed on save");
+		}
+
+		@Test
+		void loadDoesNotCreateEmptyPresetsFromLegacyConfig() throws IOException {
+			Path path = configPath();
+			Files.writeString(path, """
+				{
+				  "configVersion": 6,
+				  "highlightPreset1": false,
+				  "highlightPreset2": false,
+				  "highlightPreset3": false,
+				  "highlightPreset1Entities": [],
+				  "highlightPreset2Entities": [],
+				  "highlightPreset3Entities": []
+				}
+				""");
+
+			TweakifyModConfig config = TweakifyModConfig.load(path);
+
+			assertTrue(config.getHighlightPresets().isEmpty());
+		}
+
+		// 新字段显式写成 null 等同于缺键：旧预设仍应迁移；显式空数组则尊重“已清空”。
+		@Test
+		void loadMigratesLegacyPresetsWhenNewFieldIsNull() throws IOException {
+			Path path = configPath();
+			Files.writeString(path, """
+				{
+				  "configVersion": 6,
+				  "highlightPresets": null,
+				  "highlightPreset1": true,
+				  "highlightPreset1Entities": ["minecraft:item"]
+				}
+				""");
+
+			TweakifyModConfig config = TweakifyModConfig.load(path);
+
+			assertEquals(1, config.highlightPresetCount());
+			assertEquals(List.of("minecraft:item"), config.highlightPresetAt(0).entities());
+		}
+
+		@Test
+		void loadKeepsExplicitlyEmptyNewPresetList() throws IOException {
+			Path path = configPath();
+			Files.writeString(path, """
+				{
+				  "configVersion": 6,
+				  "highlightPresets": [],
+				  "highlightPreset1": true,
+				  "highlightPreset1Entities": ["minecraft:item"]
+				}
+				""");
+
+			TweakifyModConfig config = TweakifyModConfig.load(path);
+
+			assertTrue(config.getHighlightPresets().isEmpty(), "显式空数组不能被旧预设复活");
+		}
+
+		// 版本号已是 7、但新键缺失且旧键残留（异常中断/手工编辑）：仍应能恢复预设。
+		@Test
+		void loadMigratesLegacyPresetsEvenWhenVersionIsSeven() throws IOException {
+			Path path = configPath();
+			Files.writeString(path, """
+				{
+				  "configVersion": 7,
+				  "highlightPreset1": true,
+				  "highlightPreset1Entities": ["minecraft:item"]
+				}
+				""");
+
+			TweakifyModConfig config = TweakifyModConfig.load(path);
+
+			assertEquals(1, config.highlightPresetCount());
 		}
 	}
 
@@ -1567,6 +1685,8 @@ class TweakifyModConfigTest {
 				  "entityHighlightStyle": "not-a-style",
 				  "entityHighlightBlinkPeriod": 9999,
 				  "entityHighlightColor": "not-a-color",
+				  "entityHighlightMaxDistance": 9999,
+				  "highlightPresets": ["Broken", "Kept|1|not-a-style|not-a-color|cow, minecraft:cow, bad id!, minecraft:*"],
 				  "sprintFovIntensity": 999,
 				  "keepLastTorchMinCount": 99,
 				  "keepMiningProgressMaxDistance": 99,
@@ -1606,6 +1726,15 @@ class TweakifyModConfigTest {
 			assertEquals(TweakifyModConfig.MAX_ENTITY_HIGHLIGHT_BLINK_PERIOD,
 				config.functions.entityHighlightBlinkPeriod);
 			assertEquals(TweakifyModConfig.ENTITY_HIGHLIGHT_COLOR_VANILLA, config.functions.entityHighlightColor);
+			assertEquals(TweakifyModConfig.MAX_ENTITY_HIGHLIGHT_MAX_DISTANCE,
+				config.functions.entityHighlightMaxDistance);
+			assertEquals(1, config.highlightPresetCount(), "malformed preset rows must be dropped");
+			HighlightPreset preset = config.highlightPresetAt(0);
+			assertNotNull(preset);
+			assertEquals("Kept", preset.name());
+			assertEquals(TweakifyModConfig.ENTITY_HIGHLIGHT_PRESET_INHERIT, preset.style());
+			assertEquals(TweakifyModConfig.ENTITY_HIGHLIGHT_PRESET_INHERIT, preset.color());
+			assertEquals(List.of("minecraft:cow", "minecraft:*"), preset.entities());
 			assertEquals(TweakifyModConfig.MAX_SPRINT_FOV_INTENSITY, config.modified.sprintFovIntensity);
 			assertEquals(TweakifyModConfig.MAX_KEEP_LAST_TORCH_COUNT, config.modified.keepLastTorchMinCount);
 			assertEquals(TweakifyModConfig.MAX_KEEP_MINING_PROGRESS_DISTANCE,
@@ -1766,44 +1895,101 @@ class TweakifyModConfigTest {
 		// --- 实体高亮 ---
 
 		@Test
-		void highlightRequiresMasterSwitchPresetAndMatchingId() {
+		void highlightRequiresMasterSwitchAndEnabledPreset() {
 			TweakifyModConfig config = new TweakifyModConfig(configPath());
-			config.replaceHighlightPreset1Entities(List.of("minecraft:item"));
+			config.replaceHighlightPresets(List.of(preset("items", true, "minecraft:item")));
 
 			assertFalse(config.shouldHighlightEntity(EntityTypes.ITEM), "master switch is off by default");
 			config.functions.entityHighlight = true;
-			assertFalse(config.shouldHighlightEntity(EntityTypes.ITEM), "no preset is enabled");
-
-			config.functions.highlightPreset1 = true;
-			assertTrue(config.shouldHighlightEntity(EntityTypes.ITEM), "dropped item entity should match");
+			assertTrue(config.shouldHighlightEntity(EntityTypes.ITEM));
 			assertFalse(config.shouldHighlightEntity(EntityTypes.ZOMBIE), "unlisted entity should not match");
 
-			config.functions.highlightPreset1 = false;
-			assertFalse(config.shouldHighlightEntity(EntityTypes.ITEM), "disabling the preset stops highlighting");
+			config.replaceHighlightPresets(List.of(preset("items", false, "minecraft:item")));
+			assertFalse(config.shouldHighlightEntity(EntityTypes.ITEM), "disabled preset must be skipped");
 		}
 
-
+		// 预设顺序即优先级；重排后缓存必须失效，并跳过已停用的预设。
 		@Test
-		void highlightUsesFirstEnabledPresetWhenConfigIsMalformed() {
+		void highlightUsesListOrderAndInvalidatesCacheOnReorder() {
 			TweakifyModConfig config = new TweakifyModConfig(configPath());
 			config.functions.entityHighlight = true;
-			config.functions.highlightPreset1 = true;
-			config.functions.highlightPreset2 = true;
-			config.replaceHighlightPreset1Entities(List.of("minecraft:item"));
-			config.replaceHighlightPreset2Entities(List.of("minecraft:zombie"));
+			assertFalse(config.shouldHighlightEntity(EntityTypes.ITEM), "empty preset list must not match");
+			config.replaceHighlightPresets(List.of(
+				preset("first", true, "minecraft:item"),
+				preset("second", true, "minecraft:item", "minecraft:zombie"),
+				preset("third", true, "*")));
 
-			assertTrue(config.shouldHighlightEntity(EntityTypes.ITEM));
-			assertFalse(config.shouldHighlightEntity(EntityTypes.ZOMBIE),
-				"only the first enabled preset should be used");
+			assertEquals(0, config.highlightPresetIndexOf(EntityTypes.ITEM),
+				"the first matching preset wins");
+			assertEquals(1, config.highlightPresetIndexOf(EntityTypes.ZOMBIE));
+			assertEquals(2, config.highlightPresetIndexOf(EntityTypes.COW));
+
+			// 重排后同一实体应落到新的下标：验证按实体类型的缓存已失效。
+			config.replaceHighlightPresets(List.of(
+				preset("zombie first", true, "minecraft:zombie"),
+				preset("item second", true, "minecraft:item")));
+			assertEquals(0, config.highlightPresetIndexOf(EntityTypes.ZOMBIE));
+			assertEquals(1, config.highlightPresetIndexOf(EntityTypes.ITEM));
+
+			config.replaceHighlightPresets(List.of(
+				preset("disabled", false, "minecraft:item"),
+				preset("enabled", true, "minecraft:item")));
+			assertEquals(1, config.highlightPresetIndexOf(EntityTypes.ITEM),
+				"disabled presets must not consume the priority slot");
+
+			// 直接改总开关也要让缓存失效（编辑器之外的命令/测试路径）。
+			config.functions.entityHighlight = false;
+			assertEquals(-1, config.highlightPresetIndexOf(EntityTypes.ITEM));
+			config.functions.entityHighlight = true;
+			assertEquals(1, config.highlightPresetIndexOf(EntityTypes.ITEM));
 		}
 
+		// 选择器支持命名空间通配与全通配；标签项至少不能把判定弄崩。
+		@Test
+		void highlightSelectorsSupportWildcardsAndTags() {
+			TweakifyModConfig config = new TweakifyModConfig(configPath());
+			config.functions.entityHighlight = true;
+
+			config.replaceHighlightPresets(List.of(preset("vanilla", true, "minecraft:*")));
+			assertTrue(config.shouldHighlightEntity(EntityTypes.ITEM));
+			assertTrue(config.shouldHighlightEntity(EntityTypes.ZOMBIE));
+
+			config.replaceHighlightPresets(List.of(preset("other", true, "othermod:*")));
+			assertFalse(config.shouldHighlightEntity(EntityTypes.COW));
+
+			config.replaceHighlightPresets(List.of(preset("all", true, "*")));
+			assertTrue(config.shouldHighlightEntity(EntityTypes.COW));
+
+			config.replaceHighlightPresets(List.of(preset("tagged", true, "#minecraft:zombies")));
+			assertDoesNotThrow(() -> config.shouldHighlightEntity(EntityTypes.ZOMBIE));
+		}
 
 		@Test
-		void replacePresetEntitiesSanitizesInput() {
+		void highlightPresetsDefaultToEmptyAndInherit() {
 			TweakifyModConfig config = new TweakifyModConfig(configPath());
-			config.replaceHighlightPreset1Entities(List.of("cow", "minecraft:cow", "not a valid id!"));
 
-			assertEquals(List.of("minecraft:cow"), config.getHighlightPreset1Entities());
+			assertTrue(config.getHighlightPresets().isEmpty());
+			assertEquals(0, config.highlightPresetCount());
+			assertNull(config.highlightPresetAt(0));
+			assertEquals(TweakifyModConfig.DEFAULT_ENTITY_HIGHLIGHT_MAX_DISTANCE,
+				config.functions.entityHighlightMaxDistance);
+		}
+
+		@Test
+		void replaceHighlightPresetsSanitizesInput() {
+			TweakifyModConfig config = new TweakifyModConfig(configPath());
+			config.replaceHighlightPresets(List.of(new HighlightPreset(" cow ", true,
+				"not-a-style", "not-a-color",
+				List.of("cow", "minecraft:cow", "not a valid id!", "minecraft:*", "#minecraft:zombies"))));
+
+			HighlightPreset sanitized = config.highlightPresetAt(0);
+			assertNotNull(sanitized);
+			assertEquals("cow", sanitized.name());
+			assertEquals(TweakifyModConfig.ENTITY_HIGHLIGHT_PRESET_INHERIT, sanitized.style());
+			assertEquals(TweakifyModConfig.ENTITY_HIGHLIGHT_PRESET_INHERIT, sanitized.color());
+			assertEquals(List.of("minecraft:cow", "minecraft:*", "#minecraft:zombies"),
+				sanitized.entities(),
+				"精确 ID 补命名空间，通配符与标签原样保留，非法项丢弃");
 		}
 
 

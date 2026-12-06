@@ -21,17 +21,13 @@ final class DisplayCatalogEntries {
 		entries.add(child("customBlockOutline", "blockOutlineAnimationSpeed"));
 		entries.add(child("customBlockOutline", "blockOutlinePalette"));
 		entries.add(child("customBlockOutline", "blockOutlineColorMode"));
-		// 实体高亮（prettyName 使用 highlight 前缀）
+		// 实体高亮（prettyName 使用 highlight 前缀）：预设列表由专用编辑器维护，顺序即优先级。
 		entries.add(display("entityHighlight", true));
 		entries.add(child("entityHighlight", "entityHighlightStyle"));
 		entries.add(child("entityHighlight", "entityHighlightBlinkPeriod"));
 		entries.add(child("entityHighlight", "entityHighlightColor"));
-		entries.add(child("entityHighlight", "highlightPreset1", true));
-		entries.add(child("highlightPreset1", "highlightPreset1Entities"));
-		entries.add(child("entityHighlight", "highlightPreset2", true));
-		entries.add(child("highlightPreset2", "highlightPreset2Entities"));
-		entries.add(child("entityHighlight", "highlightPreset3", true));
-		entries.add(child("highlightPreset3", "highlightPreset3Entities"));
+		entries.add(child("entityHighlight", "entityHighlightMaxDistance"));
+		entries.add(child("entityHighlight", "highlightPresets"));
 		// 单层基岩与屏障
 		entries.add(display("highlightSingleLayerBedrock", true));
 		entries.add(child("highlightSingleLayerBedrock", "highlightSingleLayerBedrockMaxMarkers"));

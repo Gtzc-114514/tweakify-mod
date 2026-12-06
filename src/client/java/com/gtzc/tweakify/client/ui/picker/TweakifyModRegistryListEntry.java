@@ -78,7 +78,8 @@ public final class TweakifyModRegistryListEntry extends WidgetStringListEditEntr
 		RegistryPickerScreen.openSingle(this.screen, this.kinds, entry -> this.applyValue(entry.id()));
 	}
 
-	// 真实行改写文本框并触发原监听器；空列表占位行直接插入第一项。
+	// 真实行改写文本框并立即写回配置；选择器返回会重建对话框，只改文本框会丢失选择。
+	// 空列表占位行直接插入第一项。
 	private void applyValue(String id) {
 		if (this.isDummy()) {
 			IConfigStringList config = this.parent.getConfig();
@@ -87,11 +88,14 @@ public final class TweakifyModRegistryListEntry extends WidgetStringListEditEntr
 				config.markDirty();
 				config.setModified();
 			}
+			this.parent.markConfigsModified();
 			return;
 		}
 		this.textField.textField().setValue(id);
 		this.textField.textField().moveCursorToEnd(false);
 		notifyTextChanged(this.textField);
+		this.applyNewValueToConfig();
+		this.parent.markConfigsModified();
 	}
 
 	// 触发文本框监听器：TextFieldWrapper 的通配符捕获需要经由泛型方法传递。

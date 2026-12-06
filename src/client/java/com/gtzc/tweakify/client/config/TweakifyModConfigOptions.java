@@ -16,7 +16,6 @@ import fi.dy.masa.malilib.config.IConfigOptionList;
 import fi.dy.masa.malilib.config.IConfigString;
 import fi.dy.masa.malilib.config.IConfigStringList;
 import fi.dy.masa.malilib.config.options.ConfigBase;
-import fi.dy.masa.malilib.config.options.ConfigBoolean;
 import fi.dy.masa.malilib.hotkeys.IHotkey;
 import fi.dy.masa.malilib.util.StringUtils;
 import java.lang.reflect.Field;
@@ -43,32 +42,6 @@ public final class TweakifyModConfigOptions implements IConfigHandler {
 
 	// 双向同步进行中时为 true：屏蔽值变更回调，避免递归与重复写盘。
 	private static boolean syncing;
-
-	// 三个预设互斥：开启一个时关闭其他两个，被关闭项的回调不再重复保存。
-	private static boolean enforcingPresetExclusivity;
-
-	private static final ImmutableList<ConfigBoolean> HIGHLIGHT_PRESETS = ImmutableList.of(
-		FunctionConfigOptions.HIGHLIGHT_PRESET_1, FunctionConfigOptions.HIGHLIGHT_PRESET_2,
-		FunctionConfigOptions.HIGHLIGHT_PRESET_3);
-
-	private static void onHighlightPresetChanged(ConfigBoolean changed) {
-		if (enforcingPresetExclusivity) {
-			return;
-		}
-		if (changed.getBooleanValue()) {
-			enforcingPresetExclusivity = true;
-			try {
-				for (ConfigBoolean preset : HIGHLIGHT_PRESETS) {
-					if (preset != changed) {
-						preset.setBooleanValue(false);
-					}
-				}
-			} finally {
-				enforcingPresetExclusivity = false;
-			}
-		}
-		syncAndSave();
-	}
 
 	// 配置项实例按名字索引：反射收集各分片类的静态 IConfigBase 字段。
 	// 新增配置项只需在对应标签页文件声明字段 + 在 ConfigCatalog 登记一行，不必再同步维护多份清单。
@@ -133,9 +106,6 @@ public final class TweakifyModConfigOptions implements IConfigHandler {
 		for (IConfigBase option : ALL_OPTIONS) {
 			registerValueChangeCallback(option);
 		}
-		registerPresetCallback(FunctionConfigOptions.HIGHLIGHT_PRESET_1);
-		registerPresetCallback(FunctionConfigOptions.HIGHLIGHT_PRESET_2);
-		registerPresetCallback(FunctionConfigOptions.HIGHLIGHT_PRESET_3);
 	}
 
 	// 按名字取配置项实例：配置树由 ConfigCatalog 的登记顺序构建，不再手写一份结构。
@@ -154,15 +124,6 @@ public final class TweakifyModConfigOptions implements IConfigHandler {
 				syncAndSave(option);
 			});
 		}
-	}
-
-	// 三个预设互斥：开启一个时关闭其他两个，再统一同步并保存。
-	@SuppressWarnings({"rawtypes", "unchecked"})
-	private static void registerPresetCallback(ConfigBoolean preset) {
-		((ConfigBase) preset).setValueChangeCallback(ignored -> {
-			TOGGLE_CHANGE_REVISION.incrementAndGet();
-			onHighlightPresetChanged(preset);
-		});
 	}
 
 	// 高亮分组的 prettyName 使用 highlight 前缀：按目录中的分组结构判断，不再手写一份名单。
@@ -193,7 +154,7 @@ public final class TweakifyModConfigOptions implements IConfigHandler {
 	// 布尔开关配置项，供配置界面统计“总数/可用/已修改/已禁用”（由 ALL_OPTIONS 派生）。
 	public static final ImmutableList<IConfigBoolean> TOGGLE_OPTIONS = collectToggles();
 
-	// 布尔开关变更序号：开关值变化（含重置/快捷键/预设互斥）与全量同步时自增；
+	// 布尔开关变更序号：开关值变化（含重置/快捷键）与全量同步时自增；
 	// 配置界面脚注等只读派生数据据此按需重算，不必每帧遍历全部开关。
 	private static final AtomicLong TOGGLE_CHANGE_REVISION = new AtomicLong();
 

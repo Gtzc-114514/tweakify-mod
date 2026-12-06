@@ -76,6 +76,7 @@ public final class FunctionConfig extends ConfigSection {
 			FieldSanitizer.of("entityHighlightStyle", this::sanitizeEntityHighlightStyle),
 			FieldSanitizer.of("entityHighlightBlinkPeriod", this::sanitizeEntityHighlightBlinkPeriod),
 			FieldSanitizer.of("entityHighlightColor", this::sanitizeEntityHighlightColor),
+			FieldSanitizer.of("entityHighlightMaxDistance", this::sanitizeEntityHighlightMaxDistance),
 			FieldSanitizer.of("cameraMotionIntensity", this::sanitizeCameraMotionIntensity),
 			FieldSanitizer.of("statusEffectDurationLowThreshold", this::sanitizeStatusDurationThreshold),
 			FieldSanitizer.of("statusEffectDurationColorMode", this::sanitizeStatusDurationColorMode),
@@ -736,7 +737,7 @@ public final class FunctionConfig extends ConfigSection {
 	public volatile boolean entityHighlight = false;
 	public volatile String hotkeyEntityHighlight = "";
 
-	// 描边样式：outline（常亮，默认）/ blink（按周期闪烁）。
+	// 描边样式：outline（常亮，默认）/ blink（按周期闪烁）/ rainbow（循环色相）/ pulse（亮度呼吸）。
 	public volatile String entityHighlightStyle = TweakifyModConfig.ENTITY_HIGHLIGHT_STYLE_OUTLINE;
 
 	// 闪烁周期（tick，10 ~ 200）：一半时间显示、一半时间隐藏。
@@ -745,15 +746,12 @@ public final class FunctionConfig extends ConfigSection {
 	// 描边颜色：vanilla（原版队伍色，默认）或固定调色板。
 	public volatile String entityHighlightColor = TweakifyModConfig.ENTITY_HIGHLIGHT_COLOR_VANILLA;
 
-	// 三个互斥的高亮预设：开启一个会自动关闭其他两个。
-	public volatile boolean highlightPreset1 = false;
-	public volatile boolean highlightPreset2 = false;
-	public volatile boolean highlightPreset3 = false;
+	// 高亮距离上限（格，0 = 不限制）：超出后不再计算匹配与动画。
+	public volatile int entityHighlightMaxDistance = TweakifyModConfig.DEFAULT_ENTITY_HIGHLIGHT_MAX_DISTANCE;
 
-	// 各预设需要高亮的实体 ID 列表（如 minecraft:item 表示掉落物）。
-	public volatile List<String> highlightPreset1Entities = new ArrayList<>();
-	public volatile List<String> highlightPreset2Entities = new ArrayList<>();
-	public volatile List<String> highlightPreset3Entities = new ArrayList<>();
+	// 自定义高亮预设列表：每行由 HighlightPresetCodec 编解码，顺序即匹配优先级。
+	// 配置页不直接编辑原始行，而是通过“高亮预设”按钮打开专用编辑器。
+	public volatile List<String> highlightPresets = new ArrayList<>();
 
 	// 传送门黑名单：对应门开关开启时，命中名单的实体不允许通过该门传送；名单为空则拦截全部实体。
 	public volatile List<String> netherPortalTeleportBlacklist = new ArrayList<>();
@@ -1487,6 +1485,20 @@ public final class FunctionConfig extends ConfigSection {
 		}
 		LOGGER.warn("Ignoring unsupported entity highlight color: {}", entityHighlightColor);
 		entityHighlightColor = TweakifyModConfig.ENTITY_HIGHLIGHT_COLOR_VANILLA;
+		return true;
+	}
+
+	// 修正高亮距离上限，手工改坏配置时夹回允许范围（0 = 不限制）。
+	private boolean sanitizeEntityHighlightMaxDistance() {
+		int clamped = clampInt(entityHighlightMaxDistance,
+			TweakifyModConfig.MIN_ENTITY_HIGHLIGHT_MAX_DISTANCE,
+			TweakifyModConfig.MAX_ENTITY_HIGHLIGHT_MAX_DISTANCE);
+		if (clamped == entityHighlightMaxDistance) {
+			return false;
+		}
+		LOGGER.warn("Clamping entityHighlightMaxDistance from {} to {}",
+			entityHighlightMaxDistance, clamped);
+		entityHighlightMaxDistance = clamped;
 		return true;
 	}
 

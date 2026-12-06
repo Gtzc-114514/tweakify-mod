@@ -243,7 +243,7 @@
 </details>
 
 <details>
-<summary><b>显示 — 世界内可视化与渲染叠加层（9 组 / 49 项：攻击范围、爆炸范围、横扫范围、屏障、基岩、轮廓、高亮、截图、区块中心）</b></summary>
+<summary><b>显示 — 世界内可视化与渲染叠加层（10 组 / 47 项：攻击范围、爆炸范围、横扫范围、屏障、基岩、轮廓、高亮、截图、区块中心、雕刻书架）</b></summary>
 
 #### 范围可视化
 
@@ -288,12 +288,12 @@
 | `blockOutlineAnimationSpeed` 动画速度 | 彩虹/呼吸模式的动画速度百分比（10 ~ 400，数值越大越快） | 整数 | 100 |
 | `blockOutlinePalette` 轮廓颜色调色板 | `white` / `red` / `green` / `blue` / `yellow` / `cyan` / `magenta` / `orange`，仅「调色板」模式使用 | 选项 | `white` |
 | `blockOutlineColorMode` 轮廓彩色模式 | `palette` 固定使用所选颜色 / `rainbow` 随时间循环变色 / `pulse` 亮度周期性变化 | 选项 | `palette` |
-| `entityHighlight` 自定义实体高亮 | 为预设列表中的实体显示发光描边；需同时开启一个预设；描边样式与颜色可调 | 布尔值 | 关 |
-| `entityHighlightStyle` 描边样式 | `outline` 常亮描边 / `blink` 周期闪烁（一半时间显示、一半时间隐藏） | 选项 | `outline` |
+| `entityHighlight` 自定义实体高亮 | 为“高亮预设”列表中命中的实体显示发光描边；预设可在专用编辑器中自由增删，顺序即优先级 | 布尔值 | 关 |
+| `entityHighlightStyle` 描边样式 | `outline` 常亮 / `blink` 周期闪烁（一半时间显示、一半时间隐藏）/ `rainbow` 循环色相 / `pulse` 亮度呼吸；预设可单独覆盖 | 选项 | `outline` |
 | `entityHighlightBlinkPeriod` 闪烁周期 | 闪烁样式的周期（tick，10 ~ 200）；仅在 `blink` 样式下生效 | 整数 | 60 |
 | `entityHighlightColor` 描边颜色 | `vanilla` 原版队伍色（无队伍为白色）/ `white` / `red` / `green` / `blue` / `yellow` / `cyan` / `magenta` | 选项 | `vanilla` |
-| `highlightPreset1` / `highlightPreset2` / `highlightPreset3` 高亮预设 | 三个预设互斥，开启一个会自动关闭其他 | 布尔值 | 关 |
-| `highlightPreset1Entities` / `highlightPreset2Entities` / `highlightPreset3Entities` 预设实体 | 各预设需要高亮的实体 ID 列表，支持 `minecraft:item` 等掉落物实体 | 字符串列表 | 空 |
+| `entityHighlightMaxDistance` 高亮距离上限 | 只对距离本地玩家不超过该格数的实体生效（0 ~ 256）；0 = 不限制 | 整数 | 0 |
+| `highlightPresets` 高亮预设 | 点击“打开”进入预设编辑器：可添加/删除预设、调整顺序，并为每个预设设置名称、启用、样式、颜色与实体选择器（精确 ID / `modid:*` / `#minecraft:skeletons`）；编辑页内嵌实体选择器列表，可逐行添加/删除，并用行内选择器按钮或 Tab 补全编辑，列表越靠前优先级越高 | 字符串列表 | 空 |
 | `highlightSingleLayerBedrock` 高亮单层基岩 | 在扫描半径内（默认 24 格）的单层基岩朝向空气的顶面/底面显示凸出 1 像素的实心小方块，便于寻找下界顶棚的可击穿薄弱点；每秒刷新 4 次，扫描结果未变时复用已有顶点缓存 | 布尔值 | 关 |
 | `highlightSingleLayerBedrockMaxMarkers` 基岩标记最大数量 | 单次最多显示的标记数（1 ~ 256）；超出时保留最近的 | 整数 | 32 |
 | `highlightSingleLayerBedrockScanRadius` 基岩扫描半径 | 扫描单层基岩的半径（8 ~ 32 格）；半径越小，扫描越快、可见范围越近 | 整数 | 24 |

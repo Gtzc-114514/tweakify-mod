@@ -101,6 +101,36 @@ class ConfigProfilesTest {
 			"导入档案后目标配置必须拿到迁移后的列表");
 	}
 
+	// v7 之前保存的档案：固定三个高亮预设要迁移成预设列表，
+	// 且新键必须补进 fieldNames，导入档案后目标配置才能拿到预设。
+	@Test
+	void readMigratesLegacyHighlightPresetProfile() throws IOException {
+		Path path = profilesPath();
+		Files.writeString(path, """
+			{
+			  "OldHighlight": {
+			    "configVersion": 6,
+			    "highlightPreset1": true,
+			    "highlightPreset1Entities": ["minecraft:item"],
+			    "highlightPreset2Style": "rainbow",
+			    "highlightPreset2Color": "red",
+			    "highlightPreset2Entities": ["zombie"]
+			  }
+			}
+			""");
+
+		ConfigProfiles.ReadResult read = ConfigProfiles.read(path, "OldHighlight");
+
+		assertTrue(read.ok());
+		assertEquals(2, read.profile().config().highlightPresetCount());
+		assertTrue(read.profile().fieldNames().contains(TweakifyModConfig.HIGHLIGHT_PRESETS_FIELD),
+			"迁移写入的键必须在字段名里，applyFrom 才会复制它");
+		TweakifyModConfig target = new TweakifyModConfig();
+		target.applyFrom(read.profile().config(), read.profile().fieldNames());
+		assertEquals(2, target.highlightPresetCount(), "导入档案后目标配置必须拿到迁移后的预设");
+		assertEquals("rainbow", target.highlightPresetAt(1).style());
+	}
+
 	@Test
 	void saveOverwritesExistingProfile() {
 		Path path = profilesPath();

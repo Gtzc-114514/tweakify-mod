@@ -18,9 +18,9 @@ import org.joml.Matrix3x2fStack;
 import java.util.List;
 
 /**
- * 自定义字符串列表编辑对话框：加宽面板以便显示长物品 ID、在标题右侧显示灰色
+ * 自定义字符串列表编辑对话框：加宽面板以便显示长 ID、在标题右侧显示灰色
  * Tab 补全提示；在聚焦文本框旁绘制命令补全风格的候选菜单（Tab/上下箭头循环、
- * 鼠标点击选择），并在列表下方显示当前输入物品 ID 的有效性（绿色有效/红色无效）。
+ * 鼠标点击选择），并在列表下方显示当前输入 ID / 选择器的有效性（绿色有效/红色无效）。
  * 新增/删除/移动条目使用 MaLiLib 自带的每行右侧图标按钮（绿色 + 号插入空行）；
  * 修改在应用时通过配置值变更回调即时持久化，Esc 或 Enter 直接关闭对话框。
  *
@@ -37,8 +37,15 @@ public class TweakifyModStringListEditGui extends GuiStringListEdit {
 	private static final String ENTITY_ID_VALID_KEY = "tweakify-mod.gui.hint.string_list_id_valid_entity";
 	private static final String ENTITY_ID_INVALID_KEY = "tweakify-mod.gui.hint.string_list_id_invalid_entity";
 
-	// SDL scancode：Enter。
+	// 高亮选择器列表允许 #标签 / modid:* / *，使用选择器专用文案。
+	private static final String SELECTOR_TAB_HINT_KEY =
+		"tweakify-mod.gui.hint.string_list_selector_tab_complete";
+	private static final String SELECTOR_VALID_KEY = "tweakify-mod.gui.hint.string_list_selector_valid";
+	private static final String SELECTOR_INVALID_KEY = "tweakify-mod.gui.hint.string_list_selector_invalid";
+
+	// SDL scancode：Enter / Escape。
 	private static final int KEY_ENTER = 40;
+	private static final int KEY_ESCAPE = 41;
 	private static final float HINT_SCALE = 0.75f;
 	private static final int VALID_COLOR = 0xFF55FF55;
 	private static final int INVALID_COLOR = 0xFFFF5555;
@@ -84,7 +91,7 @@ public class TweakifyModStringListEditGui extends GuiStringListEdit {
 		PickerScrollMemory.restore(this, this.getListWidget());
 	}
 
-	// 加宽并加高对话框（原 400 -> 460、原高 -90 -> -60），为长物品 ID
+	// 加宽并加高对话框（原 400 -> 460、原高 -90 -> -60），为长 ID
 	// 与底部提示区留出空间。
 	@Override
 	protected void setWidthAndHeight() {
@@ -99,13 +106,16 @@ public class TweakifyModStringListEditGui extends GuiStringListEdit {
 			this.getBrowserWidth(), this.getBrowserHeight() - 20, this.dialogWidth - 100, this);
 	}
 
-	// 候选菜单关闭时，Enter 直接关闭对话框（修改在应用时已由配置回调即时保存）。
-	// 菜单打开时保持原行为（选中当前候选并关闭菜单）。
+	// 候选菜单打开时，Enter/Escape 只关闭菜单（当前候选已实时回填）；
+	// 菜单关闭时两个键都关闭对话框，避免 dialogHandler=null 时落入原版 onClose。
 	@Override
 	public boolean onKeyTyped(KeyEvent event) {
-		if (event.key() == KEY_ENTER
-			&& !(this.getListWidget() instanceof TweakifyModStringListWidget listWidget
-				&& listWidget.isCompletionMenuOpen())) {
+		if (event.key() == KEY_ENTER || event.key() == KEY_ESCAPE) {
+			if (this.getListWidget() instanceof TweakifyModStringListWidget listWidget
+				&& listWidget.isCompletionMenuOpen()) {
+				listWidget.closeCompletionMenu();
+				return true;
+			}
 			if (this.dialogHandler != null) {
 				this.dialogHandler.closeDialog();
 			} else {
@@ -120,7 +130,9 @@ public class TweakifyModStringListEditGui extends GuiStringListEdit {
 	@Override
 	protected void drawTitle(GuiContext gui, int mouseX, int mouseY, float partialTicks) {
 		super.drawTitle(gui, mouseX, mouseY, partialTicks);
-		String hint = StringUtils.translate(isEntityList() ? ENTITY_TAB_HINT_KEY : TAB_HINT_KEY);
+		String hintKey = isEntitySelectorList() ? SELECTOR_TAB_HINT_KEY
+			: isEntityList() ? ENTITY_TAB_HINT_KEY : TAB_HINT_KEY;
+		String hint = StringUtils.translate(hintKey);
 		int hintX = this.dialogLeft + this.dialogWidth - this.getStringWidth(hint) - 20;
 		this.drawStringWithShadow(gui, hint, hintX, this.dialogTop + 6, 0xFFA0A0A0);
 	}
@@ -227,9 +239,13 @@ public class TweakifyModStringListEditGui extends GuiStringListEdit {
 	// 在列表下方绘制输入有效性状态（绿/红）。
 	private void drawValidityStatus(GuiContext gui, TweakifyModStringListWidget listWidget) {
 		TweakifyModStringListWidget.Validity validity = listWidget.getFocusedValidity();
+		String validKey = isEntitySelectorList() ? SELECTOR_VALID_KEY
+			: isEntityList() ? ENTITY_ID_VALID_KEY : ID_VALID_KEY;
+		String invalidKey = isEntitySelectorList() ? SELECTOR_INVALID_KEY
+			: isEntityList() ? ENTITY_ID_INVALID_KEY : ID_INVALID_KEY;
 		String status = switch (validity) {
-			case VALID -> "✓ " + StringUtils.translate(isEntityList() ? ENTITY_ID_VALID_KEY : ID_VALID_KEY);
-			case INVALID -> "✗ " + StringUtils.translate(isEntityList() ? ENTITY_ID_INVALID_KEY : ID_INVALID_KEY);
+			case VALID -> "✓ " + StringUtils.translate(validKey);
+			case INVALID -> "✗ " + StringUtils.translate(invalidKey);
 			case NONE -> null;
 		};
 		if (status != null) {
@@ -239,9 +255,13 @@ public class TweakifyModStringListEditGui extends GuiStringListEdit {
 		}
 	}
 
-	// 列表类型决定补全提示与有效性文案（物品 / 实体）。
+	// 列表类型决定补全提示与有效性文案（物品 / 实体 / 实体选择器）。
 	private boolean isEntityList() {
 		return this.config instanceof IdConfigStringList list && list.entityIds();
+	}
+
+	private boolean isEntitySelectorList() {
+		return this.config instanceof IdConfigStringList list && list.selectorSyntax();
 	}
 
 	// 以 HINT_SCALE 缩放绘制提示小字，超宽时以省略号截断。

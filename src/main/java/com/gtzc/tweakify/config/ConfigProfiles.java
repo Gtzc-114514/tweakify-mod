@@ -173,6 +173,11 @@ public final class ConfigProfiles {
 			// 旧档案里的姿态预设代码同样要对齐基岩版官方姿势。
 			// 迁移只改写已有键（root.has 才执行），键本来就在 fieldNames 里，无需补键。
 			ConfigMigration.migrateArmorStandPosePresets(config, json, loadedVersion);
+			// 旧档案里的固定三个高亮预设要迁移成预设列表；迁移写入的键原本不存在，
+			// 必须补进 fieldNames，applyFrom 才会把它复制到目标配置。
+			if (ConfigMigration.migrateHighlightPresets(config, json)) {
+				fieldNames.add(TweakifyModConfig.HIGHLIGHT_PRESETS_FIELD);
+			}
 			return new ReadResult(new Loaded(config, Set.copyOf(fieldNames)), Result.OK);
 		} catch (RuntimeException e) {
 			// 单份档案损坏只影响这一份，不能连带其它档案一起失效。

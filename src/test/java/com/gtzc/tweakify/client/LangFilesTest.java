@@ -162,6 +162,49 @@ class LangFilesTest {
 		}
 	}
 
+	// 高亮预设编辑器的界面文本不在配置项目录里；四语言必须同步补齐。
+	@Test
+	void highlightPresetEditorTranslationsExistInEveryLanguage() throws IOException {
+		List<String> keysToCheck = List.of(
+			"tweakify-mod.gui.highlight_preset.open",
+			"tweakify-mod.gui.highlight_preset.title",
+			"tweakify-mod.gui.highlight_preset.edit_title",
+			"tweakify-mod.gui.highlight_preset.list",
+			"tweakify-mod.gui.highlight_preset.add",
+			"tweakify-mod.gui.highlight_preset.edit",
+			"tweakify-mod.gui.highlight_preset.delete",
+			"tweakify-mod.gui.highlight_preset.delete_confirm",
+			"tweakify-mod.gui.highlight_preset.back",
+			"tweakify-mod.gui.highlight_preset.empty",
+			"tweakify-mod.gui.highlight_preset.scroll_hint",
+			"tweakify-mod.gui.highlight_preset.save",
+			"tweakify-mod.gui.highlight_preset.cancel",
+			"tweakify-mod.gui.highlight_preset.name",
+			"tweakify-mod.gui.highlight_preset.enabled",
+			"tweakify-mod.gui.highlight_preset.disabled",
+			"tweakify-mod.gui.highlight_preset.style",
+			"tweakify-mod.gui.highlight_preset.color",
+			"tweakify-mod.gui.highlight_preset.entities",
+			"tweakify-mod.gui.highlight_preset.entity_add",
+			"tweakify-mod.gui.highlight_preset.entity_empty",
+			"tweakify-mod.gui.highlight_preset.entity_pick",
+			"tweakify-mod.gui.highlight_preset.entity_scroll_hint",
+			"tweakify-mod.gui.highlight_preset.entities_hint",
+			"tweakify-mod.gui.highlight_preset.entity_count",
+			"tweakify-mod.gui.highlight_preset.default_name",
+			"tweakify-mod.gui.highlight_preset.name_required",
+			"tweakify-mod.gui.highlight_preset.entities_invalid",
+			"tweakify-mod.gui.highlight_preset.limit",
+			"tweakify-mod.gui.highlight_preset.saved",
+			"tweakify-mod.gui.highlight_preset.save_failed");
+		for (String code : TweakifyModConfig.SUPPORTED_LANGUAGES) {
+			Set<String> keys = keysOf(code);
+			for (String key : keysToCheck) {
+				assertTrue(keys.contains(key), "missing " + key + " in " + code);
+			}
+		}
+	}
+
 	// 收藏相关的界面文本不在配置项目录里；配置项与枚举键由上面两个通用测试覆盖。
 	@Test
 	void favoriteTranslationsExistInEveryLanguage() throws IOException {

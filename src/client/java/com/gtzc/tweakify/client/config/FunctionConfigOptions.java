@@ -683,7 +683,7 @@ public final class FunctionConfigOptions {
 	public static final ConfigBooleanHotkeyed ENTITY_HIGHLIGHT = new ConfigBooleanHotkeyed(
 		"entityHighlight", false, "", ConfigOptionKeys.TOGGLE_HOTKEY_SETTINGS).apply(ConfigOptionKeys.HIGHLIGHT_KEY);
 
-	// 描边样式（常亮/闪烁）、闪烁周期与描边颜色。
+	// 全局描边样式（常亮/闪烁/彩虹/呼吸）、闪烁周期、描边颜色与高亮距离。
 	public static final ConfigOptionList ENTITY_HIGHLIGHT_STYLE = new ConfigOptionList(
 		"entityHighlightStyle", EntityHighlightStyle.OUTLINE).apply(ConfigOptionKeys.HIGHLIGHT_KEY);
 
@@ -695,20 +695,15 @@ public final class FunctionConfigOptions {
 	public static final ConfigOptionList ENTITY_HIGHLIGHT_COLOR = new ConfigOptionList(
 		"entityHighlightColor", EntityHighlightColor.VANILLA).apply(ConfigOptionKeys.HIGHLIGHT_KEY);
 
-	public static final ConfigBoolean HIGHLIGHT_PRESET_1 = new ConfigBoolean(
-		"highlightPreset1", false).apply(ConfigOptionKeys.HIGHLIGHT_KEY);
+	public static final ConfigInteger ENTITY_HIGHLIGHT_MAX_DISTANCE = new ConfigInteger(
+		"entityHighlightMaxDistance", TweakifyModConfig.DEFAULT_ENTITY_HIGHLIGHT_MAX_DISTANCE,
+		TweakifyModConfig.MIN_ENTITY_HIGHLIGHT_MAX_DISTANCE,
+		TweakifyModConfig.MAX_ENTITY_HIGHLIGHT_MAX_DISTANCE).apply(ConfigOptionKeys.HIGHLIGHT_KEY);
 
-	public static final ConfigBoolean HIGHLIGHT_PRESET_2 = new ConfigBoolean(
-		"highlightPreset2", false).apply(ConfigOptionKeys.HIGHLIGHT_KEY);
-
-	public static final ConfigBoolean HIGHLIGHT_PRESET_3 = new ConfigBoolean(
-		"highlightPreset3", false).apply(ConfigOptionKeys.HIGHLIGHT_KEY);
-
-	public static final ConfigStringList HIGHLIGHT_PRESET_1_ENTITIES = new EntityIdConfigStringList(
-		"highlightPreset1Entities", ImmutableList.of()).apply(ConfigOptionKeys.HIGHLIGHT_KEY);
-
-	public static final ConfigStringList HIGHLIGHT_PRESET_2_ENTITIES = new EntityIdConfigStringList(
-		"highlightPreset2Entities", ImmutableList.of()).apply(ConfigOptionKeys.HIGHLIGHT_KEY);
+	// 高亮预设列表：每行由 HighlightPresetCodec 编解码，顺序即匹配优先级。
+	// 配置页用专用按钮打开编辑器，不直接展示原始行。
+	public static final ConfigStringList HIGHLIGHT_PRESETS = new ConfigStringList(
+		"highlightPresets", ImmutableList.of()).apply(ConfigOptionKeys.HIGHLIGHT_KEY);
 
 	// 爆炸范围与横扫范围：复用攻击范围的显示/渲染模式，颜色固定红色。
 	public static final ConfigBooleanHotkeyed EXPLOSION_RANGE_DISPLAY = new ConfigBooleanHotkeyed(
@@ -768,9 +763,6 @@ public final class FunctionConfigOptions {
 
 	public static final ConfigBoolean SWEEPING_VIEW_VEHICLES = new ConfigBoolean(
 		"sweepingViewVehicles", true).apply(ConfigOptionKeys.GENERAL_KEY);
-
-	public static final ConfigStringList HIGHLIGHT_PRESET_3_ENTITIES = new EntityIdConfigStringList(
-		"highlightPreset3Entities", ImmutableList.of()).apply(ConfigOptionKeys.HIGHLIGHT_KEY);
 
 	// 附魔台附魔信息：悬停附魔选项时显示实际将获得的附魔。
 	public static final ConfigBooleanHotkeyed ENCHANTING_TABLE_INFO = new ConfigBooleanHotkeyed(

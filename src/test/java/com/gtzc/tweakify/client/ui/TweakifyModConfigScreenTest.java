@@ -537,7 +537,7 @@ class TweakifyModConfigScreenTest {
 		for (String name : new String[] {
 			"attackRangeDisplay", "attackRangeDisplayMode", "attackRangeEntities",
 			"highlightSingleLayerBedrock", "barrierVisibility", "entityHighlight",
-			"highlightPreset1", "customBlockOutline"
+			"highlightPresets", "customBlockOutline"
 		}) {
 			assertTab(name, TweakifyModConfigScreen.ConfigTab.DISPLAY);
 		}

@@ -83,7 +83,8 @@ public class TweakifyModConfig {
 	// 版本 4：定位栏单名单+模式改为 included/excluded 双名单，描边粗细改为四档代码。
 	// 版本 5：盔甲架手臂并入「更好的盔甲架」父开关，旧配置自动启用父开关。
 	// 版本 6：姿态预设代码对齐基岩版官方 13 姿势，旧代码按映射表迁移。
-	public static final int CURRENT_CONFIG_VERSION = 6;
+	// 版本 7：固定三个高亮预设改为可自由增删的高亮预设列表（名称/启用/样式/颜色/选择器）。
+	public static final int CURRENT_CONFIG_VERSION = 7;
 
 	// 同步保存等待写盘完成的最长时间：超时后任务仍会按队列顺序继续执行，不会取消。
 	private static final long SAVE_TIMEOUT_MILLIS = 2000L;
@@ -680,14 +681,26 @@ public class TweakifyModConfig {
 	public static final List<String> SUPPORTED_FLUID_PICK_SCOPES = List.of(
 		FLUID_PICK_WATER_AND_LAVA, FLUID_PICK_WATER_ONLY, FLUID_PICK_LAVA_ONLY);
 
-	// 实体高亮：描边样式（常亮 / 闪烁）、闪烁周期（tick）与描边颜色。
+	// 实体高亮：描边样式（常亮 / 闪烁 / 彩虹 / 呼吸）、闪烁周期（tick）与描边颜色。
+	// 三个高亮预设各自可覆盖全局样式与颜色，inherit 表示跟随全局。
 	public static final String ENTITY_HIGHLIGHT_STYLE_OUTLINE = "outline";
 	public static final String ENTITY_HIGHLIGHT_STYLE_BLINK = "blink";
+	public static final String ENTITY_HIGHLIGHT_STYLE_RAINBOW = "rainbow";
+	public static final String ENTITY_HIGHLIGHT_STYLE_PULSE = "pulse";
 	public static final List<String> SUPPORTED_ENTITY_HIGHLIGHT_STYLES = List.of(
-		ENTITY_HIGHLIGHT_STYLE_OUTLINE, ENTITY_HIGHLIGHT_STYLE_BLINK);
+		ENTITY_HIGHLIGHT_STYLE_OUTLINE, ENTITY_HIGHLIGHT_STYLE_BLINK,
+		ENTITY_HIGHLIGHT_STYLE_RAINBOW, ENTITY_HIGHLIGHT_STYLE_PULSE);
+	public static final String ENTITY_HIGHLIGHT_PRESET_INHERIT = "inherit";
+	public static final List<String> SUPPORTED_ENTITY_HIGHLIGHT_PRESET_STYLES = List.of(
+		ENTITY_HIGHLIGHT_PRESET_INHERIT, ENTITY_HIGHLIGHT_STYLE_OUTLINE, ENTITY_HIGHLIGHT_STYLE_BLINK,
+		ENTITY_HIGHLIGHT_STYLE_RAINBOW, ENTITY_HIGHLIGHT_STYLE_PULSE);
 	public static final int MIN_ENTITY_HIGHLIGHT_BLINK_PERIOD = 10;
 	public static final int MAX_ENTITY_HIGHLIGHT_BLINK_PERIOD = 200;
 	public static final int DEFAULT_ENTITY_HIGHLIGHT_BLINK_PERIOD = 60;
+	// 高亮距离上限（格，0 = 不限制）：超出后不再计算匹配与动画，远处实体回落到原版渲染。
+	public static final int MIN_ENTITY_HIGHLIGHT_MAX_DISTANCE = 0;
+	public static final int MAX_ENTITY_HIGHLIGHT_MAX_DISTANCE = 256;
+	public static final int DEFAULT_ENTITY_HIGHLIGHT_MAX_DISTANCE = 0;
 	// 颜色为 vanilla 时保留原版队伍色（无队伍即白色），其余使用固定调色板。
 	public static final String ENTITY_HIGHLIGHT_COLOR_VANILLA = "vanilla";
 	public static final String ENTITY_HIGHLIGHT_COLOR_WHITE = "white";
@@ -701,6 +714,13 @@ public class TweakifyModConfig {
 		ENTITY_HIGHLIGHT_COLOR_VANILLA, ENTITY_HIGHLIGHT_COLOR_WHITE, ENTITY_HIGHLIGHT_COLOR_RED,
 		ENTITY_HIGHLIGHT_COLOR_GREEN, ENTITY_HIGHLIGHT_COLOR_BLUE, ENTITY_HIGHLIGHT_COLOR_YELLOW,
 		ENTITY_HIGHLIGHT_COLOR_CYAN, ENTITY_HIGHLIGHT_COLOR_MAGENTA);
+	public static final List<String> SUPPORTED_ENTITY_HIGHLIGHT_PRESET_COLORS = List.of(
+		ENTITY_HIGHLIGHT_PRESET_INHERIT, ENTITY_HIGHLIGHT_COLOR_VANILLA, ENTITY_HIGHLIGHT_COLOR_WHITE,
+		ENTITY_HIGHLIGHT_COLOR_RED, ENTITY_HIGHLIGHT_COLOR_GREEN, ENTITY_HIGHLIGHT_COLOR_BLUE,
+		ENTITY_HIGHLIGHT_COLOR_YELLOW, ENTITY_HIGHLIGHT_COLOR_CYAN, ENTITY_HIGHLIGHT_COLOR_MAGENTA);
+
+	// 高亮预设列表字段：每行由 HighlightPresetCodec 编解码，顺序即匹配优先级。
+	public static final String HIGHLIGHT_PRESETS_FIELD = "highlightPresets";
 
 	// 禁用疾跑 FOV 时保留的原版强度百分比（0 = 完全禁用，100 = 等同原版）。
 	public static final int MIN_SPRINT_FOV_INTENSITY = 0;
@@ -948,9 +968,9 @@ public class TweakifyModConfig {
 	private transient volatile Set<String> restrictedCache;
 	private transient volatile Set<String> mainHandItemsCache;
 	private transient volatile Set<String> offhandItemsCache;
-	private transient volatile Set<String> preset1EntitiesCache;
-	private transient volatile Set<String> preset2EntitiesCache;
-	private transient volatile Set<String> preset3EntitiesCache;
+	private transient volatile List<CompiledHighlightPreset> compiledHighlightPresets = List.of();
+	private transient volatile List<HighlightPreset> decodedHighlightPresets = List.of();
+	private transient volatile boolean highlightPresetsUseTags;
 	private transient volatile Set<String> netherPortalBlacklistCache;
 	private transient volatile Set<String> endPortalBlacklistCache;
 	private transient volatile Set<String> endGatewayBlacklistCache;
@@ -962,15 +982,14 @@ public class TweakifyModConfig {
 	// 缓存是否已过期：一次配置同步会连续写 8 个列表，延迟到下次查询时只重建一次。
 	private transient volatile boolean cacheDirty = true;
 
-	// 实体高亮判定缓存：渲染每帧对每个可见实体都会查询，避免重复注册表查找与字符串分配。
-	// 值以实体类型对象身份为键，实体列表/预设/总开关变化时整体失效。
-	private transient volatile Map<EntityType<?>, Boolean> entityHighlightCache;
+	// 实体高亮判定缓存：渲染每帧对每个可见实体都会查询，缓存“命中的预设序号”（-1 = 未命中），
+	// 避免重复注册表查找、标签判定与字符串匹配。实体列表/预设/总开关变化时整体失效。
+	private transient volatile Map<EntityType<?>, Integer> entityHighlightCache;
 
-	// 上次构建高亮缓存时的开关组合：字段是 public 的，直接赋值也要能检测到变化。
+	// 上次构建高亮缓存时的总开关与预设列表引用：字段是 public 的，直接赋值也要能检测到变化。
+	// 列表写入始终整体替换引用（写时复制），因此引用比较即可覆盖编辑器/命令的修改。
 	private transient boolean cachedEntityHighlight;
-	private transient boolean cachedHighlightPreset1;
-	private transient boolean cachedHighlightPreset2;
-	private transient boolean cachedHighlightPreset3;
+	private transient List<String> cachedHighlightPresets;
 
 	// 默认实例：不读盘，列表与缓存按 load() 的默认分支初始化。
 	// 供测试或注册表就绪后的调用方使用；调用方不得修改这个共享实例。
@@ -1024,6 +1043,7 @@ public class TweakifyModConfig {
 					| ConfigMigration.migrateLocatorHeadOptions(config, root)
 					| ConfigMigration.migrateArmorStandGroup(config, root, loadedVersion)
 					| ConfigMigration.migrateArmorStandPosePresets(config, root, loadedVersion)
+					| ConfigMigration.migrateHighlightPresets(config, root)
 					| ConfigMigration.applyMissingListDefaults(config, root);
 				// 字段级校验：表驱动，新增数值/枚举字段未登记校验器时类加载期就失败。
 				corrected |= config.sanitizeAllFields();
@@ -1209,10 +1229,12 @@ public class TweakifyModConfig {
 			// 留到 rebuildCache 就是 new HashSet<>(null) 的启动 NPE，这里强制回写一份空列表。
 			Object raw = read(entry.getKey());
 			List<String> original = asList(raw);
-			// 自定义物品组等自由格式列表不做 ID 规范化，只补 null。
+			// 自定义物品组等自由格式列表不做 ID 规范化；高亮预设走专用 codec。
 			List<String> sanitized = isFreeFormListField(entry.getKey())
 				? List.copyOf(original)
-				: sanitizeItemList(original);
+				: isHighlightPresetListField(entry.getKey())
+					? HighlightPresetCodec.sanitizeAll(original)
+					: sanitizeItemList(original);
 			if (raw == null || !sanitized.equals(original)) {
 				write(entry.getKey(), sanitized);
 				changed = true;
@@ -1273,13 +1295,16 @@ public class TweakifyModConfig {
 			|| ARMOR_STAND_POSE_PRESETS_FIELD.equals(name);
 	}
 
+	// 高亮预设列表：整行是编码后的预设，必须走专用 codec，不能当作物品/实体 ID 清洗。
+	public static boolean isHighlightPresetListField(String name) {
+		return HIGHLIGHT_PRESETS_FIELD.equals(name);
+	}
+
 	private void rebuildCache() {
 		restrictedCache = new HashSet<>(functions.restrictedOffhandItems);
 		mainHandItemsCache = new HashSet<>(functions.mainHandUseCooldownItems);
 		offhandItemsCache = new HashSet<>(functions.offhandUseCooldownItems);
-		preset1EntitiesCache = new HashSet<>(functions.highlightPreset1Entities);
-		preset2EntitiesCache = new HashSet<>(functions.highlightPreset2Entities);
-		preset3EntitiesCache = new HashSet<>(functions.highlightPreset3Entities);
+		compileHighlightPresets();
 		netherPortalBlacklistCache = new HashSet<>(functions.netherPortalTeleportBlacklist);
 		endPortalBlacklistCache = new HashSet<>(functions.endPortalTeleportBlacklist);
 		endGatewayBlacklistCache = new HashSet<>(functions.endGatewayTeleportBlacklist);
@@ -1363,7 +1388,13 @@ public class TweakifyModConfig {
 	// 写入时统一换成新的不可变列表（写时复制）：渲染线程正在遍历旧列表也不会看到中间状态。
 	public synchronized void setStringList(String name, List<String> values) {
 		List<String> copy = values == null ? List.of() : values;
-		write(name, isFreeFormListField(name) ? List.copyOf(copy) : List.copyOf(sanitizeItemList(copy)));
+		if (isFreeFormListField(name)) {
+			write(name, List.copyOf(copy));
+		} else if (isHighlightPresetListField(name)) {
+			write(name, List.copyOf(HighlightPresetCodec.sanitizeAll(copy)));
+		} else {
+			write(name, List.copyOf(sanitizeItemList(copy)));
+		}
 		// 列表内容变了，命中判定用的缓存集合延迟到下次查询时统一重建。
 		cacheDirty = true;
 	}
@@ -1445,30 +1476,6 @@ public class TweakifyModConfig {
 
 	public synchronized void replaceOffhandUseCooldownItems(List<String> itemIds) {
 		setStringList(OFFHAND_USE_COOLDOWN_ITEMS_FIELD, itemIds);
-	}
-
-	public List<String> getHighlightPreset1Entities() {
-		return getStringList("highlightPreset1Entities");
-	}
-
-	public synchronized void replaceHighlightPreset1Entities(List<String> entityIds) {
-		setStringList("highlightPreset1Entities", entityIds);
-	}
-
-	public List<String> getHighlightPreset2Entities() {
-		return getStringList("highlightPreset2Entities");
-	}
-
-	public synchronized void replaceHighlightPreset2Entities(List<String> entityIds) {
-		setStringList("highlightPreset2Entities", entityIds);
-	}
-
-	public List<String> getHighlightPreset3Entities() {
-		return getStringList("highlightPreset3Entities");
-	}
-
-	public synchronized void replaceHighlightPreset3Entities(List<String> entityIds) {
-		setStringList("highlightPreset3Entities", entityIds);
 	}
 
 	public List<String> getNetherPortalTeleportBlacklist() {
@@ -1624,7 +1631,9 @@ public class TweakifyModConfig {
 				List<String> raw = (List<String>) list;
 				write(name, isFreeFormListField(name)
 					? List.copyOf(raw)
-					: List.copyOf(sanitizeItemList(raw)));
+					: isHighlightPresetListField(name)
+						? List.copyOf(HighlightPresetCodec.sanitizeAll(raw))
+						: List.copyOf(sanitizeItemList(raw)));
 			} else if (value != null) {
 				// null 时保持当前值：把列表/字符串字段置空会让下游每 tick 调用 NPE。
 				write(name, value);
@@ -1731,66 +1740,96 @@ public class TweakifyModConfig {
 		return id != null && offhandItemsCache.contains(id.toString());
 	}
 
-	// 实体是否应被自定义高亮：总开关开启、当前预设开启且实体 ID 命中列表。
+	// 实体是否应被自定义高亮：总开关开启且命中任一启用预设。
 	public boolean shouldHighlightEntity(EntityType<?> type) {
+		return highlightPresetIndexOf(type) >= 0;
+	}
+
+	// 命中预设序号（列表下标），未命中返回 -1。预设顺序即优先级：靠前且启用的预设先匹配，
+	// 命中即停止；因此同一实体可以出现在多个预设里，但描边样式/颜色由第一个命中的预设决定。
+	public int highlightPresetIndexOf(EntityType<?> type) {
 		invalidateHighlightCacheIfStateChanged();
 		if (!functions.entityHighlight || type == null) {
-			return false;
+			return -1;
 		}
 		ensureCache();
-		Map<EntityType<?>, Boolean> cache = entityHighlightCache;
+		if (compiledHighlightPresets.isEmpty()) {
+			return -1;
+		}
+		// 标签会随数据包重载变化，含标签的选择器不写入按实体类型的长期缓存。
+		if (highlightPresetsUseTags) {
+			return resolveHighlightPreset(type);
+		}
+		Map<EntityType<?>, Integer> cache = entityHighlightCache;
 		if (cache == null) {
 			cache = new IdentityHashMap<>();
 			entityHighlightCache = cache;
 		}
-		Boolean cached = cache.get(type);
+		Integer cached = cache.get(type);
 		if (cached == null) {
-			Set<String> active = activeHighlightEntities();
-			Identifier id = active == null || active.isEmpty() ? null : entityTypeId(type);
-			cached = id != null && active.contains(id.toString());
+			cached = resolveHighlightPreset(type);
 			cache.put(type, cached);
 		}
 		return cached;
 	}
 
-	// 总开关或预设开关变化（包括直接赋值）时丢弃按实体类型的缓存。
+	private int resolveHighlightPreset(EntityType<?> type) {
+		for (int index = 0; index < compiledHighlightPresets.size(); index++) {
+			CompiledHighlightPreset compiled = compiledHighlightPresets.get(index);
+			if (compiled.preset().enabled() && compiled.matcher().matches(type)) {
+				return index;
+			}
+		}
+		return -1;
+	}
+
+	// 总开关或预设列表变化（包括直接赋值）时丢弃按实体类型的缓存。
 	private void invalidateHighlightCacheIfStateChanged() {
 		if (cachedEntityHighlight == functions.entityHighlight
-			&& cachedHighlightPreset1 == functions.highlightPreset1
-			&& cachedHighlightPreset2 == functions.highlightPreset2
-			&& cachedHighlightPreset3 == functions.highlightPreset3) {
+			&& cachedHighlightPresets == functions.highlightPresets) {
 			return;
 		}
 		cachedEntityHighlight = functions.entityHighlight;
-		cachedHighlightPreset1 = functions.highlightPreset1;
-		cachedHighlightPreset2 = functions.highlightPreset2;
-		cachedHighlightPreset3 = functions.highlightPreset3;
+		cachedHighlightPresets = functions.highlightPresets;
 		entityHighlightCache = null;
 	}
 
-	// 互斥后最多只有一个预设开启；手工改坏配置时按 1→2→3 的优先级取第一个。
-	private Set<String> activeHighlightEntities() {
+	// 当前预设列表（只读）：编辑器与渲染状态都从这里读取，避免重复解码。
+	public List<HighlightPreset> getHighlightPresets() {
+		invalidateHighlightCacheIfStateChanged();
 		ensureCache();
-		if (functions.highlightPreset1) {
-			return preset1EntitiesCache;
-		}
-		if (functions.highlightPreset2) {
-			return preset2EntitiesCache;
-		}
-		if (functions.highlightPreset3) {
-			return preset3EntitiesCache;
-		}
-		return null;
+		return decodedHighlightPresets;
 	}
 
-	private static Identifier entityTypeId(EntityType<?> type) {
-		try {
-			return BuiltInRegistries.ENTITY_TYPE.getKey(type);
-		} catch (Exception | LinkageError e) {
-			// 注册表未初始化（如单测环境）时 BuiltInRegistries 会抛 Error，不能让它穿透。
-			return null;
-		}
+	public int highlightPresetCount() {
+		return getHighlightPresets().size();
 	}
+
+	public HighlightPreset highlightPresetAt(int index) {
+		List<HighlightPreset> presets = getHighlightPresets();
+		return index >= 0 && index < presets.size() ? presets.get(index) : null;
+	}
+
+	// 整体替换预设列表：编码后交给 setStringList 统一清洗与写时复制。
+	public synchronized void replaceHighlightPresets(List<HighlightPreset> presets) {
+		setStringList(HIGHLIGHT_PRESETS_FIELD, HighlightPresetCodec.encodeAll(presets));
+	}
+
+	// 编译配置里的预设列表：每项带独立匹配器；列表顺序即优先级。
+	private void compileHighlightPresets() {
+		List<HighlightPreset> presets = HighlightPresetCodec.decodeAll(functions.highlightPresets);
+		List<CompiledHighlightPreset> compiled = new ArrayList<>(presets.size());
+		boolean usesTags = false;
+		for (HighlightPreset preset : presets) {
+			EntityHighlightMatcher matcher = EntityHighlightMatcher.of(preset.entities());
+			usesTags |= preset.enabled() && matcher.usesTags();
+			compiled.add(new CompiledHighlightPreset(preset, matcher));
+		}
+		decodedHighlightPresets = List.copyOf(presets);
+		compiledHighlightPresets = List.copyOf(compiled);
+		highlightPresetsUseTags = usesTags;
+	}
+
 
 	// 快捷焚烧的点燃物判定：列表项为规范化后的物品 ID。
 	public boolean isQuickBurnIgniter(Item item) {
@@ -1843,8 +1882,21 @@ public class TweakifyModConfig {
 		return parsed == null ? null : parsed.toString();
 	}
 
+	// 实体类型 ID：注册表未初始化（如单测环境）时 BuiltInRegistries 会抛 Error，不能让它穿透。
+	private static Identifier entityTypeId(EntityType<?> type) {
+		try {
+			return BuiltInRegistries.ENTITY_TYPE.getKey(type);
+		} catch (Exception | LinkageError e) {
+			return null;
+		}
+	}
+
 	private static Identifier idOf(Item item) {
 		return DefaultItemLists.idOf(item);
+	}
+
+	// 编译后的高亮预设：预设数据 + 它的选择器匹配器，二者一起写时复制。
+	private record CompiledHighlightPreset(HighlightPreset preset, EntityHighlightMatcher matcher) {
 	}
 
 	// 不可变快照：仅用于写盘失败后的回滚与一致性校验，不对外暴露具体字段。

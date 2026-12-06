@@ -18,4 +18,10 @@ public abstract class IdConfigStringList extends ConfigStringList {
 
 	// 是否为实体 ID 列表（决定补全来源与提示文案）。
 	public abstract boolean entityIds();
+
+	// 是否允许选择器语法（modid:*、#标签、*）：为 true 时有效性校验走选择器规范化，
+	// 而不是“必须存在于注册表”。
+	public boolean selectorSyntax() {
+		return false;
+	}
 }

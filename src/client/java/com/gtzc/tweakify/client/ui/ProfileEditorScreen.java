@@ -248,7 +248,9 @@ public final class ProfileEditorScreen extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor gui, int mouseX, int mouseY, float partialTick) {
-		this.extractBackground(gui, mouseX, mouseY, partialTick);
+		// 背景由 Screen.extractRenderStateWithTooltipAndSubtitles 统一提取（含一次模糊）；
+		// 这里再调 extractBackground 会在同一帧触发第二次模糊，26.3 直接抛
+		// "Can only blur once per frame"。
 		super.extractRenderState(gui, mouseX, mouseY, partialTick);
 
 		String title = this.title.getString();

@@ -104,6 +104,7 @@ public class TweakifyModConfigOptionWidget extends WidgetConfigOption {
 		this.extendHoverArea();
 		this.addKeyLabel();
 		this.replaceStringListButton();
+		this.addHighlightPresetButton();
 		this.addProfileEditorButton();
 		this.addLogCleanupButton();
 		this.addFavoriteStar();
@@ -228,6 +229,24 @@ public class TweakifyModConfigOptionWidget extends WidgetConfigOption {
 					this.host, this.host.getDialogHandler()));
 			}
 		}
+	}
+
+	// “显示”标签的高亮预设列表：用“打开”按钮替代字符串列表按钮，进入专用编辑器。
+	private void addHighlightPresetButton() {
+		if (this.config != FunctionConfigOptions.HIGHLIGHT_PRESETS) {
+			return;
+		}
+		// 移除字符串列表按钮与重置按钮，只保留一个“打开”。
+		this.subWidgets.removeIf(widget -> widget instanceof ButtonBase);
+		int width = Math.max(80, this.elementWidth);
+		ButtonGeneric button = new ButtonGeneric(this.x + this.labelWidth + 10,
+			this.y + CONTROL_SHIFT, width, 20,
+			StringUtils.translate("tweakify-mod.gui.highlight_preset.open"));
+		button.setActionListener((buttonBase, mouseButton) -> {
+			Screen parent = this.host instanceof Screen screen ? screen : null;
+			Minecraft.getInstance().setScreenAndShow(new HighlightPresetEditorScreen(parent));
+		});
+		this.addWidget(button);
 	}
 
 	// “测试”标签的档案编辑器是界面操作项，用按钮替代普通配置控件。

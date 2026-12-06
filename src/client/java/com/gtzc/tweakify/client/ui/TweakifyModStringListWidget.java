@@ -4,6 +4,7 @@ import com.gtzc.tweakify.client.config.IdConfigStringList;
 import com.gtzc.tweakify.client.ui.picker.RegistryIndex;
 import com.gtzc.tweakify.client.ui.picker.RegistryPickerPolicy;
 import com.gtzc.tweakify.client.ui.picker.TweakifyModRegistryListEntry;
+import com.gtzc.tweakify.config.EntityHighlightMatcher;
 import fi.dy.masa.malilib.gui.GuiStringListEdit;
 import fi.dy.masa.malilib.gui.GuiTextFieldGeneric;
 import fi.dy.masa.malilib.gui.widgets.WidgetListStringListEdit;
@@ -142,6 +143,11 @@ public class TweakifyModStringListWidget extends WidgetListStringListEdit {
 			return false;
 		}
 		List<String> candidates = getIdCompletions(input);
+		if (candidates.contains(input)) {
+			// 输入已是完整候选：不要吃掉 Tab，交回默认的焦点切换。
+			// 即使存在 zombie / zombie_horse 这类同前缀兄弟项，完整 ID 也应能离开输入框。
+			return false;
+		}
 		if (candidates.size() == 1) {
 			applyCompletion(wrapper, candidates.get(0));
 			return true;
@@ -250,8 +256,25 @@ public class TweakifyModStringListWidget extends WidgetListStringListEdit {
 		if (value.equals(this.validatedValue)) {
 			return this.validatedResult;
 		}
-		Identifier id = Identifier.tryParse(value);
-		Validity result = id != null && registry().containsKey(id) ? Validity.VALID : Validity.INVALID;
+		Validity result;
+		if (this.config instanceof IdConfigStringList list && list.selectorSyntax()) {
+			// 高亮选择器允许 modid:*、#标签与 *；精确 ID 仍要存在于实体注册表，
+			// 以便在编辑器里直接发现拼写错误。
+			String normalized = EntityHighlightMatcher.normalizeSelector(value);
+			if (normalized == null) {
+				result = Validity.INVALID;
+			} else if (normalized.equals("*") || normalized.startsWith("#")
+				|| normalized.endsWith(":*")) {
+				result = Validity.VALID;
+			} else {
+				Identifier id = Identifier.tryParse(normalized);
+				result = id != null && registry().containsKey(id)
+					? Validity.VALID : Validity.INVALID;
+			}
+		} else {
+			Identifier id = Identifier.tryParse(value);
+			result = id != null && registry().containsKey(id) ? Validity.VALID : Validity.INVALID;
+		}
 		this.validatedValue = value;
 		this.validatedResult = result;
 		return result;
@@ -285,6 +308,7 @@ public class TweakifyModStringListWidget extends WidgetListStringListEdit {
 	}
 
 	// 收集以输入为前缀的 ID：含命名空间时匹配完整 ID，否则同时匹配 ID 路径。
+	// 选择器列表额外支持 #标签 补全，例如输入 #minecraft: 后列出全部实体标签。
 	private List<String> getIdCompletions(String input) {
 		String prefix = input.toLowerCase(Locale.ROOT);
 		boolean hasNamespace = prefix.indexOf(':') != -1;
@@ -293,6 +317,24 @@ public class TweakifyModStringListWidget extends WidgetListStringListEdit {
 			String key = id.toString();
 			if (hasNamespace ? key.startsWith(prefix) : key.startsWith(prefix) || id.getPath().startsWith(prefix)) {
 				candidates.add(key);
+			}
+		}
+		if (prefix.startsWith("#") && this.config instanceof IdConfigStringList list && list.selectorSyntax()) {
+			String tagPrefix = prefix.substring(1);
+			boolean tagHasNamespace = tagPrefix.indexOf(':') != -1;
+			try {
+				registry().getTags()
+					.map(tag -> "#" + tag.key().location())
+					.filter(tag -> {
+						String key = tag.substring(1);
+						return tagHasNamespace ? key.startsWith(tagPrefix)
+							: key.startsWith(tagPrefix)
+								|| key.substring(key.indexOf(':') + 1).startsWith(tagPrefix);
+					})
+					.sorted()
+					.forEach(candidates::add);
+			} catch (Exception | LinkageError ignored) {
+				// 标签数据尚未加载（如刚启动时）时只保留 ID 补全，不影响手动输入。
 			}
 		}
 		return candidates;
