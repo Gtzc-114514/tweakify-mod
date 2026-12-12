@@ -77,6 +77,7 @@ public class TweakifyModConfigScreen extends GuiConfigsBase {
 			case FIXING -> ConfigTab.FIXING;
 			case OPTIMIZATION -> ConfigTab.OPTIMIZATION;
 			case TESTING -> ConfigTab.TESTING;
+			case COMPAT -> ConfigTab.COMPAT;
 			case FAVORITES -> ConfigTab.FAVORITES;
 		};
 	}
@@ -92,7 +93,9 @@ public class TweakifyModConfigScreen extends GuiConfigsBase {
 		FIXING("tweakify-mod.gui.tab.fix"),
 		OPTIMIZATION("tweakify-mod.gui.tab.optimization"),
 		TESTING("tweakify-mod.gui.tab.testing"),
-		// 收藏标签位于“测试”右侧：只显示已被收藏的配置项。
+		// 兼容标签位于“测试”右侧：与第三方模组（Jade 等）的联动开关。
+		COMPAT("tweakify-mod.gui.tab.compat"),
+		// 收藏标签位于“兼容”右侧：只显示已被收藏的配置项。
 		FAVORITES("tweakify-mod.gui.tab.favorites");
 
 		private final String translationKey;
@@ -518,6 +521,7 @@ public class TweakifyModConfigScreen extends GuiConfigsBase {
 			case FIX -> ConfigTab.FIXING;
 			case OPTIMIZATION -> ConfigTab.OPTIMIZATION;
 			case TESTING -> ConfigTab.TESTING;
+			case COMPAT -> ConfigTab.COMPAT;
 		};
 	}
 
@@ -676,6 +680,8 @@ public class TweakifyModConfigScreen extends GuiConfigsBase {
 			case TESTING -> category == ConfigCatalog.Tab.TESTING;
 			// 优化标签只放直接在目录里标记为 OPTIMIZATION 的项。
 			case OPTIMIZATION -> category == ConfigCatalog.Tab.OPTIMIZATION;
+			// 兼容标签只放直接在目录里标记为 COMPAT 的项（第三方模组联动）。
+			case COMPAT -> category == ConfigCatalog.Tab.COMPAT;
 			case GENERAL -> category == null || category == ConfigCatalog.Tab.FUNCTION_AND_GENERAL;
 			// 收藏标签由收藏集合驱动，与目录分类无关。
 			case FAVORITES -> false;

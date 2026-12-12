@@ -1,6 +1,5 @@
 package com.gtzc.tweakify.client.ui.picker;
 
-import com.gtzc.tweakify.TweakifyMod;
 import com.mojang.blaze3d.platform.InputConstants;
 import fi.dy.masa.malilib.gui.GuiBase;
 import fi.dy.masa.malilib.gui.GuiListBase;
@@ -11,25 +10,15 @@ import fi.dy.masa.malilib.render.GuiContext;
 import fi.dy.masa.malilib.render.RenderUtils;
 import fi.dy.masa.malilib.util.StringUtils;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.LivingEntity;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -38,8 +27,8 @@ import java.util.function.Predicate;
  * 图形化条目选择器：按注册表 ID、译名或 @命名空间 搜索物品/方块/实体/流体，
  * 悬停显示名称与原版物品提示框中的 ID，点击格子直接选中并返回。
  *
- * <p>实体条目默认渲染模型预览（可在「通用」中关闭并改用物品图标）；
- * 选择只返回条目 ID，由调用方写回当前编辑行，选择器本身不保存配置。
+ * <p>实体条目用物品图标（刷怪蛋/生物桶/船物品）渲染，不再创建或渲染 3D 实体模型，
+ * 避免打开选择器时卡顿掉帧；选择只返回条目 ID，由调用方写回当前编辑行，选择器本身不保存配置。
  */
 public final class RegistryPickerScreen extends GuiListBase<RegistryPickerScreen.Row, RegistryPickerScreen.RowWidget,
 		RegistryPickerScreen.Grid> {
@@ -57,8 +46,6 @@ public final class RegistryPickerScreen extends GuiListBase<RegistryPickerScreen
 	private int panelHeight;
 	private String query = "";
 	private RegistryIndex.Entry hovered;
-	private ClientLevel previewLevel;
-	private final Map<String, Optional<LivingEntity>> entityPreviews = new HashMap<>();
 
 	public record Row(RegistryIndex.Kind heading, List<RegistryIndex.Entry> cells) {
 	}
@@ -120,7 +107,9 @@ public final class RegistryPickerScreen extends GuiListBase<RegistryPickerScreen
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float ticks) {
 		this.hovered = null;
-		if (this.getParent() != null) {
+		if (this.getParent() instanceof PickerBackgroundParent background) {
+			background.extractPickerBackground(ctx, -1, -1, ticks);
+		} else if (this.getParent() != null) {
 			this.getParent().extractRenderState(ctx, -1, -1, ticks);
 		}
 		super.extractRenderState(ctx, mouseX, mouseY, ticks);
@@ -140,40 +129,6 @@ public final class RegistryPickerScreen extends GuiListBase<RegistryPickerScreen
 	@Override
 	protected void drawTitle(GuiContext ctx, int mouseX, int mouseY, float ticks) {
 		this.drawStringWithShadow(ctx, this.title, this.panelLeft + 10, this.panelTop + 6, 0xFFFFFFFF);
-	}
-
-	// 实体模型预览：只在进入世界后可用，无法创建实体时退回物品图标。
-	private boolean renderEntityPreview(GuiContext graphics, RegistryIndex.Entry entry, int x, int y) {
-		if (entry.kind() != RegistryIndex.Kind.ENTITY
-			|| !TweakifyMod.config().general.registryPickerEntityModels) {
-			return false;
-		}
-		ClientLevel level = Minecraft.getInstance().level;
-		if (level != this.previewLevel) {
-			this.entityPreviews.clear();
-			this.previewLevel = level;
-		}
-		if (level == null) {
-			return false;
-		}
-		LivingEntity entity = this.entityPreviews.computeIfAbsent(entry.id(), key -> BuiltInRegistries.ENTITY_TYPE
-			.getOptional(Identifier.parse(key))
-			.map(type -> type.create(level, EntitySpawnReason.COMMAND))
-			.filter(LivingEntity.class::isInstance)
-			.map(LivingEntity.class::cast)
-			.map(preview -> {
-				// 物品栏实体渲染按实体 ID 取物品模型；预览实体不进入世界，使用负数 ID。
-				preview.setId(-this.entityPreviews.size() - 1);
-				return preview;
-			})).orElse(null);
-		if (entity == null) {
-			return false;
-		}
-		float extent = Math.max(entity.getBbWidth(), entity.getBbHeight());
-		int scale = Math.max(1, Math.round((CELL - 4) / Math.max(0.8F, extent)));
-		InventoryScreen.extractEntityInInventoryFollowsMouse(graphics.getGuiGraphics(), x, y, x + CELL, y + CELL,
-			scale, 0.0F, x + CELL * 3.0F, y + CELL * 0.2F, entity);
-		return true;
 	}
 
 	private void choose(RegistryIndex.Entry entry) {
@@ -271,9 +226,7 @@ public final class RegistryPickerScreen extends GuiListBase<RegistryPickerScreen
 				if (entry == underMouse) {
 					RenderUtils.drawRect(ctx, cellX, this.y, CELL, CELL, 0x50FFFFFF);
 				}
-				if (!RegistryPickerScreen.this.renderEntityPreview(ctx, entry, cellX, this.y)) {
-					ctx.renderItem(entry.icon(), cellX + 2, this.y + 2);
-				}
+				ctx.renderItem(entry.icon(), cellX + 2, this.y + 2);
 			}
 		}
 	}

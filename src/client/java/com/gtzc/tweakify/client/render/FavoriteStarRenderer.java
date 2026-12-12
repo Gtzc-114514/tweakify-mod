@@ -107,6 +107,13 @@ public final class FavoriteStarRenderer {
 		drawStar(gui, x, y, favorite, hovered, SIZE);
 	}
 
+	// 按指定尺寸绘制：背包槽位只有 16 像素，星标需要缩小到槽位左上角。
+	// 样式（文字星形/纹理）与颜色仍跟随收藏星设置。
+	public static void drawStarSized(GuiGraphicsExtractor gui, int x, int y, boolean favorite,
+									 boolean hovered, int size) {
+		drawStar(gui, x, y, favorite, hovered, Math.max(1, size));
+	}
+
 	private static void drawStar(GuiGraphicsExtractor gui, int x, int y, boolean favorite,
 								 boolean hovered, int cellSize) {
 		FavoriteStarStyle style = selectedStyle();

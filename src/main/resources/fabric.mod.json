@@ -38,6 +38,10 @@
 		{
 			"config": "tweakify-mod.minihud.mixins.json",
 			"environment": "client"
+		},
+		{
+			"config": "tweakify-mod.jade.mixins.json",
+			"environment": "client"
 		}
 	],
 	"depends": {
@@ -49,7 +53,8 @@
 	},
 	"suggests": {
 		"modmenu": "*",
-		"minihud": "*"
+		"minihud": "*",
+		"jade": "*"
 	},
 	"custom": {
 		"modmenu": {

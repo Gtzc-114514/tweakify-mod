@@ -2,6 +2,7 @@ package com.gtzc.tweakify.client.ui;
 
 import com.gtzc.tweakify.client.config.EntityHighlightPresetColor;
 import com.gtzc.tweakify.client.config.EntityHighlightPresetStyle;
+import com.gtzc.tweakify.client.ui.picker.PickerBackgroundParent;
 import com.gtzc.tweakify.client.ui.picker.RegistryIndex;
 import com.gtzc.tweakify.client.ui.picker.RegistryPickerPolicy;
 import com.gtzc.tweakify.client.ui.picker.RegistryPickerScreen;
@@ -35,7 +36,7 @@ import java.util.function.Consumer;
  * 命名空间通配（modid:*）与实体标签（#minecraft:skeletons），并可通过行内按钮
  * 打开图形选择器，或在输入框中按 Tab 补全/循环候选。
  */
-public final class HighlightPresetEditScreen extends Screen {
+public final class HighlightPresetEditScreen extends Screen implements PickerBackgroundParent {
 	private static final int ERROR_COLOR = 0xFFFF5555;
 	private static final int MUTED_COLOR = 0xFFA0A0A0;
 	private static final int PANEL_TOP = 36;
@@ -50,6 +51,8 @@ public final class HighlightPresetEditScreen extends Screen {
 	private static final int ENTITY_ROW_HEIGHT = 26;
 	private static final int ENTITY_FIELD_HEIGHT = 20;
 	private static final int ENTITY_ACTION_SIZE = 20;
+	private static final int ENTITY_ICON_SIZE = 16;
+	private static final int ENTITY_ICON_GAP = 4;
 	private static final int ENTITY_ADD_WIDTH = 90;
 	private static final int ACTION_GAP = 4;
 	private static final int SEPARATOR_1_Y = 82;
@@ -81,6 +84,9 @@ public final class HighlightPresetEditScreen extends Screen {
 	private Button enabledButton;
 	private Button styleButton;
 	private Button colorButton;
+	private Button saveButton;
+	private Button cancelButton;
+	private boolean pickerBackground;
 	private boolean enabled;
 	private EntityHighlightPresetStyle style;
 	private EntityHighlightPresetColor color;
@@ -113,6 +119,9 @@ public final class HighlightPresetEditScreen extends Screen {
 		private final EditBox field;
 		private final Button picker;
 		private final Button remove;
+		// 行内图标缓存：文本不变时不重复查注册表。
+		private String lastIconValue;
+		private RegistryIndex.Entry lastIcon;
 
 		private EntityRow(int index, EditBox field, Button picker, Button remove) {
 			this.index = index;
@@ -207,12 +216,14 @@ public final class HighlightPresetEditScreen extends Screen {
 		int center = this.width / 2;
 		int groupWidth = buttonWidth * 2 + 8;
 		int start = center - groupWidth / 2;
-		this.addRenderableWidget(Button.builder(
+		this.saveButton = Button.builder(
 				Component.translatable("tweakify-mod.gui.highlight_preset.save"), button -> this.save())
-			.bounds(start, this.height - 30, buttonWidth, 20).build());
-		this.addRenderableWidget(Button.builder(
+			.bounds(start, this.height - 30, buttonWidth, 20).build();
+		this.addRenderableWidget(this.saveButton);
+		this.cancelButton = Button.builder(
 				Component.translatable("tweakify-mod.gui.highlight_preset.cancel"), button -> this.onClose())
-			.bounds(start + buttonWidth + 8, this.height - 30, buttonWidth, 20).build());
+			.bounds(start + buttonWidth + 8, this.height - 30, buttonWidth, 20).build();
+		this.addRenderableWidget(this.cancelButton);
 	}
 
 	private void updateButtonLabels() {
@@ -292,9 +303,10 @@ public final class HighlightPresetEditScreen extends Screen {
 			int removeX = this.contentRight - ENTITY_ACTION_SIZE;
 			int pickerX = removeX - ACTION_GAP - ENTITY_ACTION_SIZE;
 			int fieldRight = withPicker ? pickerX - ACTION_GAP : removeX - ACTION_GAP;
-			int fieldWidth = Math.max(20, fieldRight - this.contentLeft);
+			int fieldX = this.contentLeft + ENTITY_ICON_SIZE + ENTITY_ICON_GAP;
+			int fieldWidth = Math.max(20, fieldRight - fieldX);
 
-			EditBox field = new EditBox(this.font, this.contentLeft, rowY, fieldWidth,
+			EditBox field = new EditBox(this.font, fieldX, rowY, fieldWidth,
 				ENTITY_FIELD_HEIGHT, Component.empty());
 			field.setMaxLength(256);
 			field.setValue(this.entityDraft.get(index));
@@ -708,13 +720,40 @@ public final class HighlightPresetEditScreen extends Screen {
 	}
 
 	@Override
+	public void extractPickerBackground(GuiGraphicsExtractor gui, int mouseX, int mouseY, float partialTick) {
+		// 选择器打开时只画背景：隐藏底部保存/取消，避免它们出现在选择器面板下方。
+		this.pickerBackground = true;
+		try {
+			this.extractRenderState(gui, mouseX, mouseY, partialTick);
+		} finally {
+			this.pickerBackground = false;
+		}
+	}
+
+	@Override
 	public void extractRenderState(GuiGraphicsExtractor gui, int mouseX, int mouseY, float partialTick) {
 		// 面板放在 render state 起始处：普通打开与图形选择器把本界面作为背景绘制时都能看到。
 		this.drawPanel(gui, this.panelLeft, PANEL_TOP, this.panelRight, this.panelBottom);
 		gui.fill(this.contentLeft, SEPARATOR_1_Y, this.contentRight, SEPARATOR_1_Y + 1, SEPARATOR_COLOR);
 		gui.fill(this.contentLeft, SEPARATOR_2_Y, this.contentRight, SEPARATOR_2_Y + 1, SEPARATOR_COLOR);
 
-		super.extractRenderState(gui, mouseX, mouseY, partialTick);
+		if (this.saveButton != null) {
+			this.saveButton.visible = !this.pickerBackground;
+		}
+		if (this.cancelButton != null) {
+			this.cancelButton.visible = !this.pickerBackground;
+		}
+		try {
+			super.extractRenderState(gui, mouseX, mouseY, partialTick);
+		} finally {
+			if (this.saveButton != null) {
+				this.saveButton.visible = true;
+			}
+			if (this.cancelButton != null) {
+				this.cancelButton.visible = true;
+			}
+		}
+		this.drawEntityRowIcons(gui);
 
 		String title = this.title.getString();
 		String titleText = this.font.plainSubstrByWidth(title, this.width - 40);
@@ -761,6 +800,20 @@ public final class HighlightPresetEditScreen extends Screen {
 				this.contentLeft, this.height - 46, ERROR_COLOR, false);
 		}
 		this.drawCompletion(gui, mouseX, mouseY);
+	}
+
+	private void drawEntityRowIcons(GuiGraphicsExtractor gui) {
+		for (EntityRow row : this.entityRows) {
+			String value = row.field.getValue().trim();
+			if (!value.equals(row.lastIconValue)) {
+				row.lastIconValue = value;
+				row.lastIcon = value.isEmpty() ? null
+					: RegistryIndex.first(value, Set.of(RegistryIndex.Kind.ENTITY));
+			}
+			if (row.lastIcon != null) {
+				gui.item(row.lastIcon.icon(), this.contentLeft, row.field.getY() + 2);
+			}
+		}
 	}
 
 	private Tooltip entityTooltip(String value) {

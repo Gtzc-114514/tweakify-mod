@@ -54,6 +54,30 @@ class ConfigProfilesTest {
 		assertTrue(read.profile().fieldNames().contains("configVersion"));
 	}
 
+	// 旧档案里可能还保留已移除的“选择器显示实体模型”键：读取时不能把它当成损坏，
+	// 导入时也必须静默跳过，同时照常应用同档案里的已知字段。
+	@Test
+	void readIgnoresRemovedPickerModelKey() throws IOException {
+		Path path = profilesPath();
+		Files.writeString(path, """
+			{
+			  "OldPicker": {
+			    "configVersion": 7,
+			    "registryPickerEntityModels": false,
+			    "miningCooldown": true
+			  }
+			}
+			""");
+
+		ConfigProfiles.ReadResult read = ConfigProfiles.read(path, "OldPicker");
+
+		assertTrue(read.ok());
+		assertFalse(TweakifyModConfig.isProfileField("registryPickerEntityModels"));
+		TweakifyModConfig target = new TweakifyModConfig();
+		target.applyFrom(read.profile().config(), read.profile().fieldNames());
+		assertTrue(target.functions.miningCooldown, "known fields in the same profile must still apply");
+	}
+
 	// v5 之前保存的档案：只有 armorStandArms，没有父开关。
 	// 读取时必须跑迁移并把新键补进字段名，否则 applyFrom 会跳过父开关，手臂功能静默失效。
 	@Test

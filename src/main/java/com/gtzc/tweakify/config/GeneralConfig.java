@@ -102,6 +102,15 @@ public final class GeneralConfig extends ConfigSection {
 	// 存档列表收藏：关闭后隐藏存档行收藏星，同时取消置顶与删除保护；收藏数据保留。
 	public volatile boolean favoriteWorlds = true;
 
+	// 背包物品收藏：Ctrl+右键背包内的物品收藏，收藏星显示在物品左上角。
+	public volatile boolean favoriteItems = true;
+
+	// 锁定被收藏的物品：被收藏槽位不能移动/拿起/丢弃，也不会被界面的清除操作移除。
+	public volatile boolean favoriteItemLock = true;
+
+	// 死亡保留：收藏物品死亡后槽位显示变暗的物品虚影，重新捡起同种物品时自动归位。
+	public volatile boolean favoriteItemDeathReturn = true;
+
 	// 收藏页搜索全部配置：收藏标签输入关键词时搜索所有配置项（已收藏项优先），
 	// 清空搜索后恢复收藏快照。
 	public volatile boolean favoriteGlobalSearch = true;
@@ -139,9 +148,6 @@ public final class GeneralConfig extends ConfigSection {
 	// 更好的条目选择器：字符串列表的 ID 输入行提供图标与图形选择器。
 	// 关闭后恢复原版编辑界面（Tab 补全与有效性提示保留）。
 	public volatile boolean betterRegistryPicker = true;
-
-	// 子开关：选择器里的实体条目显示模型预览；关闭后改用物品图标。
-	public volatile boolean registryPickerEntityModels = true;
 
 	// 可拖动资源包：资源包选择界面的两个列表都支持按住条目拖动排序，
 	// 拖到行上松开即可插入；搜索过滤时落点按可见行换算为模型下标。

@@ -63,6 +63,11 @@
 		"AbstractContainerScreenAccessor",
 		"AbstractContainerScreenQuickBurnMixin",
 		"AbstractContainerScreenQuickRightClickMixin",
+		"AbstractContainerScreenItemFavoriteMixin",
+		"AbstractContainerScreenItemFavoriteRenderMixin",
+		"CreativeModeInventoryScreenItemFavoriteMixin",
+		"ClientCommonPacketListenerOffhandSwapMixin",
+		"GuiRendererItemGhostTintMixin",
 		"AbstractContainerScreenHeldItemInfoMixin",
 		"CreativeModeInventoryScreenQuickRightClickMixin",
 		"CreativeModeInventoryScreenSlotWrapperAccessor",
@@ -86,6 +91,7 @@
 		"BlockStateReplaceableMixin",
 		"LlamaDecorLayerMixin",
 		"HudOverlayMixin",
+		"HudItemFavoriteMixin",
 		"HeldItemInfoHudMixin",
 		"HudAccessor",
 		"HeldItemInfoItemStackMixin",
@@ -218,7 +224,8 @@
 		"KeyboardHandlerNarratorHotkeyMixin",
 		"PlayerDismountEntityMixin",
 		"LivingEntityPetDamageMixin",
-		"BlockBehaviourRandomTickAccess"
+		"BlockBehaviourRandomTickAccess",
+		"PlayerTabOverlayAccessor"
 	],
 	"mixinextras": {
 		"minVersion": "0.5.5"

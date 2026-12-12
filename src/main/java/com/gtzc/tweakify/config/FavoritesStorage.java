@@ -20,10 +20,12 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 /**
- * 收藏夹数据：配置项收藏与存档收藏共用一份独立的小文件。
+ * 收藏夹数据：配置项收藏、存档收藏与背包物品收藏共用一份独立的小文件。
  *
  * <p>收藏数据不进入主配置：主配置的字段表与界面选项一一对应，收藏集合是纯运行期 UI 状态，
  * 混进主配置会让“已修改/统计/档案快照”多出一批无意义的条目。
@@ -37,11 +39,32 @@ public final class FavoritesStorage {
 	public static final String FILE_NAME = "tweakify-mod-favorites.json";
 	private static final String CONFIGS_KEY = "configs";
 	private static final String WORLDS_KEY = "worlds";
+	private static final String ITEMS_KEY = "items";
+
+	// 背包物品收藏的槽位范围：与 PlayerInventory 的非装备槽位一致（快捷栏 + 主背包）。
+	public static final int MIN_ITEM_FAVORITE_SLOT = 0;
+	public static final int MAX_ITEM_FAVORITE_SLOT = 35;
 
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
 	private static final Set<String> CONFIG_FAVORITES = new LinkedHashSet<>();
 	private static final Set<String> WORLD_FAVORITES = new LinkedHashSet<>();
+	// 槽位 -> 收藏物品；TreeMap 保证写盘顺序稳定（按槽位升序）。
+	private static final Map<Integer, ItemFavorite> ITEM_FAVORITES = new TreeMap<>();
+
+	// 一个背包收藏：槽位 + 物品标识 + 数量 + 完整物品数据（用于死亡后的变暗物品虚影）。
+	// data 是客户端序列化后的物品 JSON，存储层不解析，避免依赖注册表。
+	public record ItemFavorite(int slot, String itemId, int count, String data) {
+		public ItemFavorite {
+			if (slot < MIN_ITEM_FAVORITE_SLOT || slot > MAX_ITEM_FAVORITE_SLOT) {
+				throw new IllegalArgumentException("item favorite slot out of range: " + slot);
+			}
+			if (itemId == null || itemId.isBlank()) {
+				throw new IllegalArgumentException("item favorite id must not be blank");
+			}
+			count = Math.max(1, count);
+		}
+	}
 
 	// 测试可注入的路径；生产环境走 config 目录。
 	private static Path filePathOverride;
@@ -95,6 +118,47 @@ public final class FavoritesStorage {
 	public static synchronized List<String> worldFavorites() {
 		ensureLoaded();
 		return List.copyOf(WORLD_FAVORITES);
+	}
+
+	// 槽位上的物品收藏；没有收藏时返回 null。
+	public static synchronized ItemFavorite itemFavorite(int slot) {
+		ensureLoaded();
+		return ITEM_FAVORITES.get(slot);
+	}
+
+	public static synchronized boolean isItemFavorite(int slot) {
+		return itemFavorite(slot) != null;
+	}
+
+	// 记录/覆盖一个槽位的收藏：只保存可序列化的字段，物品数据由客户端传入。
+	public static synchronized void setItemFavorite(int slot, String itemId, int count, String data) {
+		ensureLoaded();
+		if (slot < MIN_ITEM_FAVORITE_SLOT || slot > MAX_ITEM_FAVORITE_SLOT
+			|| itemId == null || itemId.isBlank()) {
+			return;
+		}
+		ITEM_FAVORITES.put(slot, new ItemFavorite(slot, itemId, Math.max(1, count), data));
+		scheduleSave();
+	}
+
+	// 取消收藏：槽位没有记录时不写盘。
+	public static synchronized void clearItemFavorite(int slot) {
+		ensureLoaded();
+		if (ITEM_FAVORITES.remove(slot) != null) {
+			scheduleSave();
+		}
+	}
+
+	// 全部物品收藏快照（按槽位升序）。
+	public static synchronized List<ItemFavorite> itemFavorites() {
+		ensureLoaded();
+		return List.copyOf(ITEM_FAVORITES.values());
+	}
+
+	// 已收藏槽位快照：渲染每帧遍历槽位时使用，避免外部修改内部集合。
+	public static synchronized Set<Integer> itemFavoriteSlots() {
+		ensureLoaded();
+		return Collections.unmodifiableSet(new LinkedHashSet<>(ITEM_FAVORITES.keySet()));
 	}
 
 	// 收敛世界收藏：只保留仍然存在的存档（外部删档/改名后清理悬空记录）。
@@ -152,25 +216,29 @@ public final class FavoritesStorage {
 			JsonObject root = parsed.getAsJsonObject();
 			readSet(root.get(CONFIGS_KEY), CONFIG_FAVORITES);
 			readSet(root.get(WORLDS_KEY), WORLD_FAVORITES);
-			LOGGER.info("Loaded {} config favorites and {} world favorites",
-				CONFIG_FAVORITES.size(), WORLD_FAVORITES.size());
+			readItems(root.get(ITEMS_KEY));
+			LOGGER.info("Loaded {} config favorites, {} world favorites and {} item favorites",
+				CONFIG_FAVORITES.size(), WORLD_FAVORITES.size(), ITEM_FAVORITES.size());
 		} catch (JsonParseException e) {
 			// 内容损坏：备份后从空收藏重新开始，不让坏文件阻止游戏启动。
 			LOGGER.error("Failed to parse favorites file {}, backing it up", path, e);
-			CONFIG_FAVORITES.clear();
-			WORLD_FAVORITES.clear();
+			clearAll();
 			ConfigStorage.backupBroken(path);
 		} catch (IOException e) {
 			// 读取失败（权限/被占用）：保留原文件不备份，本次会话按空收藏处理。
 			LOGGER.error("Failed to read favorites file {}", path, e);
-			CONFIG_FAVORITES.clear();
-			WORLD_FAVORITES.clear();
+			clearAll();
 		} catch (RuntimeException e) {
 			LOGGER.error("Failed to load favorites file {}, backing it up", path, e);
-			CONFIG_FAVORITES.clear();
-			WORLD_FAVORITES.clear();
+			clearAll();
 			ConfigStorage.backupBroken(path);
 		}
+	}
+
+	private static void clearAll() {
+		CONFIG_FAVORITES.clear();
+		WORLD_FAVORITES.clear();
+		ITEM_FAVORITES.clear();
 	}
 
 	// 只接受字符串元素；其它类型（手工编辑写坏）静默跳过，不影响其余收藏。
@@ -187,6 +255,50 @@ public final class FavoritesStorage {
 				target.add(name);
 			}
 		}
+	}
+
+	// 物品收藏数组：槽位越界、缺少物品 ID 或类型不符的条目静默跳过。
+	private static void readItems(JsonElement element) {
+		if (element == null || !element.isJsonArray()) {
+			return;
+		}
+		for (JsonElement value : element.getAsJsonArray()) {
+			if (!value.isJsonObject()) {
+				continue;
+			}
+			JsonObject entry = value.getAsJsonObject();
+			int slot = readInt(entry, "slot", -1);
+			String itemId = readString(entry, "item");
+			if (slot < MIN_ITEM_FAVORITE_SLOT || slot > MAX_ITEM_FAVORITE_SLOT
+				|| itemId == null || itemId.isBlank()) {
+				continue;
+			}
+			int count = Math.max(1, readInt(entry, "count", 1));
+			String data = readString(entry, "data");
+			ITEM_FAVORITES.put(slot, new ItemFavorite(slot, itemId, count, data));
+		}
+	}
+
+	private static int readInt(JsonObject entry, String key, int fallback) {
+		JsonElement element = entry.get(key);
+		if (element == null || !element.isJsonPrimitive()
+			|| !element.getAsJsonPrimitive().isNumber()) {
+			return fallback;
+		}
+		try {
+			return element.getAsInt();
+		} catch (NumberFormatException e) {
+			return fallback;
+		}
+	}
+
+	private static String readString(JsonObject entry, String key) {
+		JsonElement element = entry.get(key);
+		if (element == null || !element.isJsonPrimitive()
+			|| !element.getAsJsonPrimitive().isString()) {
+			return null;
+		}
+		return element.getAsString();
 	}
 
 	// 收藏切换频率很低：每次切换提交一份完整快照即可，不做额外节流。
@@ -207,7 +319,23 @@ public final class FavoritesStorage {
 		JsonObject root = new JsonObject();
 		root.add(CONFIGS_KEY, toJsonArray(CONFIG_FAVORITES));
 		root.add(WORLDS_KEY, toJsonArray(WORLD_FAVORITES));
+		root.add(ITEMS_KEY, itemsToJson());
 		return GSON.toJson(root);
+	}
+
+	private static JsonArray itemsToJson() {
+		JsonArray array = new JsonArray();
+		for (ItemFavorite favorite : ITEM_FAVORITES.values()) {
+			JsonObject entry = new JsonObject();
+			entry.addProperty("slot", favorite.slot());
+			entry.addProperty("item", favorite.itemId());
+			entry.addProperty("count", favorite.count());
+			if (favorite.data() != null && !favorite.data().isBlank()) {
+				entry.addProperty("data", favorite.data());
+			}
+			array.add(entry);
+		}
+		return array;
 	}
 
 	private static JsonArray toJsonArray(Set<String> values) {
@@ -249,16 +377,14 @@ public final class FavoritesStorage {
 
 	// 测试钩子（生产代码不得调用）：清空内存并指向临时文件；首次查询时从该文件加载。
 	public static synchronized void resetForTest(Path path) {
-		CONFIG_FAVORITES.clear();
-		WORLD_FAVORITES.clear();
+		clearAll();
 		loaded = false;
 		filePathOverride = path;
 	}
 
 	// 测试钩子（生产代码不得调用）：清空内存并恢复生产路径。
 	public static synchronized void clearForTest() {
-		CONFIG_FAVORITES.clear();
-		WORLD_FAVORITES.clear();
+		clearAll();
 		loaded = false;
 		filePathOverride = null;
 	}

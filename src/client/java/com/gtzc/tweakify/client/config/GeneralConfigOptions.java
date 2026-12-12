@@ -76,6 +76,18 @@ public final class GeneralConfigOptions {
 	public static final ConfigBoolean FAVORITE_WORLDS = new ConfigBoolean(
 		"favoriteWorlds", true).apply(ConfigOptionKeys.GENERAL_KEY);
 
+	// 背包物品收藏：Ctrl+右键背包内的物品收藏，收藏星显示在物品左上角。
+	public static final ConfigBoolean FAVORITE_ITEMS = new ConfigBoolean(
+		"favoriteItems", true).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 锁定被收藏的物品：不能移动/拿起/丢弃，也不会被界面的清除操作移除。
+	public static final ConfigBoolean FAVORITE_ITEM_LOCK = new ConfigBoolean(
+		"favoriteItemLock", true).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 死亡保留：空槽显示变暗的物品虚影，重新捡起同种物品时自动归位。
+	public static final ConfigBoolean FAVORITE_ITEM_DEATH_RETURN = new ConfigBoolean(
+		"favoriteItemDeathReturn", true).apply(ConfigOptionKeys.GENERAL_KEY);
+
 	// 收藏页搜索全部配置：收藏标签输入关键词时搜索所有配置项，已收藏项优先。
 	public static final ConfigBoolean FAVORITE_GLOBAL_SEARCH = new ConfigBoolean(
 		"favoriteGlobalSearch", true).apply(ConfigOptionKeys.GENERAL_KEY);
@@ -177,10 +189,6 @@ public final class GeneralConfigOptions {
 	// 更好的条目选择器：字符串列表的 ID 行提供图标与图形选择器。
 	public static final ConfigBoolean BETTER_REGISTRY_PICKER = new ConfigBoolean(
 		"betterRegistryPicker", true).apply(ConfigOptionKeys.GENERAL_KEY);
-
-	// 子开关：选择器里的实体条目显示模型预览。
-	public static final ConfigBoolean REGISTRY_PICKER_ENTITY_MODELS = new ConfigBoolean(
-		"registryPickerEntityModels", true).apply(ConfigOptionKeys.GENERAL_KEY);
 
 	// 可拖动资源包：资源包选择界面的两个列表都支持按住条目拖动排序。
 	public static final ConfigBoolean DRAGGABLE_RESOURCE_PACKS = new ConfigBoolean(

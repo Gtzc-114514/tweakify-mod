@@ -58,7 +58,8 @@ public final class TweakifyModConfigOptions implements IConfigHandler {
 			ModifiedConfigOptions.class,
 			FixConfigOptions.class,
 			OptimizationConfigOptions.class,
-			TestingConfigOptions.class)) {
+			TestingConfigOptions.class,
+			CompatibilityConfigOptions.class)) {
 			collectOptions(owner, options);
 		}
 		return Collections.unmodifiableMap(options);

@@ -1,0 +1,12 @@
+{
+	"required": false,
+	"package": "com.gtzc.tweakify.client.mixin.jade",
+	"compatibilityLevel": "JAVA_25",
+	"plugin": "com.gtzc.tweakify.client.mixin.jade.JadeMixinPlugin",
+	"client": [
+		"JadeOverlayTabListMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

@@ -200,6 +200,27 @@ class TweakifyModConfigTest {
 			assertEquals(List.of("minecraft:torch", "minecraft:lantern"), config.getRestrictedOffhandItems());
 		}
 
+		// 旧配置里的已移除键不能导致整份配置被判定损坏；已知字段照常读取，
+		// 新快照也不再写回该键。
+		@Test
+		void loadIgnoresRemovedRegistryPickerEntityModelsKey() throws IOException {
+			Path path = configPath();
+			Files.writeString(path, """
+				{
+				  "registryPickerEntityModels": false,
+				  "betterRegistryPicker": false,
+				  "language": "en_us"
+				}
+				""");
+
+			TweakifyModConfig config = TweakifyModConfig.load(path);
+
+			assertFalse(config.general.betterRegistryPicker, "known fields should still load");
+			assertEquals("en_us", config.general.language);
+			assertFalse(config.toJsonTree().has("registryPickerEntityModels"),
+				"removed config key must not be written back");
+		}
+
 
 		@Test
 		void loadParsesHotkeysAndSaveRoundTrips() throws IOException {

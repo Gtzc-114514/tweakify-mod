@@ -47,7 +47,8 @@ class MixinConfigManifestTest {
 	private static final List<Manifest> MANIFESTS = List.of(
 		new Manifest(Path.of("src/client/resources/tweakify-mod.client.mixins.json"), SOURCE_ROOT),
 		new Manifest(Path.of("src/client/resources/tweakify-mod.minihud.mixins.json"), SOURCE_ROOT),
-		new Manifest(Path.of("src/client/resources/tweakify-mod.modmenu.mixins.json"), SOURCE_ROOT));
+		new Manifest(Path.of("src/client/resources/tweakify-mod.modmenu.mixins.json"), SOURCE_ROOT),
+		new Manifest(Path.of("src/client/resources/tweakify-mod.jade.mixins.json"), SOURCE_ROOT));
 
 	@Test
 	void everyManifestEntryExistsAsMixinSource() throws IOException {

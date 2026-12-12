@@ -19,6 +19,8 @@ public enum ConfigGuiTab implements CodeOptionEntry {
 	FIXING(TweakifyModConfig.CONFIG_TAB_FIX, "tweakify-mod.gui.tab.fix"),
 	OPTIMIZATION(TweakifyModConfig.CONFIG_TAB_OPTIMIZATION, "tweakify-mod.gui.tab.optimization"),
 	TESTING(TweakifyModConfig.CONFIG_TAB_TESTING, "tweakify-mod.gui.tab.testing"),
+	// 兼容标签：与第三方模组（Jade 等）的联动开关。
+	COMPAT(TweakifyModConfig.CONFIG_TAB_COMPAT, "tweakify-mod.gui.tab.compat"),
 	// 收藏标签：默认标签也可设为“收藏”（关闭标签记忆时使用）。
 	FAVORITES(TweakifyModConfig.CONFIG_TAB_FAVORITES, "tweakify-mod.gui.tab.favorites");
 

@@ -850,12 +850,19 @@ public class TweakifyModConfig {
 	public static final String CONFIG_TAB_FIX = "fix";
 	public static final String CONFIG_TAB_OPTIMIZATION = "optimization";
 	public static final String CONFIG_TAB_TESTING = "testing";
-	// 收藏标签位于“测试”右侧：只显示已被收藏的配置项。
+	// 兼容标签位于“测试”右侧：与第三方模组（Jade 等）的联动开关。
+	public static final String CONFIG_TAB_COMPAT = "compat";
+	// 收藏标签位于“兼容”右侧：只显示已被收藏的配置项。
 	public static final String CONFIG_TAB_FAVORITES = "favorites";
 	public static final List<String> SUPPORTED_CONFIG_TABS = List.of(
 		CONFIG_TAB_ALL, CONFIG_TAB_GENERAL, CONFIG_TAB_FUNCTIONS, CONFIG_TAB_DISPLAY,
 		CONFIG_TAB_MODIFIED, CONFIG_TAB_FIX, CONFIG_TAB_OPTIMIZATION, CONFIG_TAB_TESTING,
-		CONFIG_TAB_FAVORITES);
+		CONFIG_TAB_COMPAT, CONFIG_TAB_FAVORITES);
+
+	// Jade 兼容：TAB 列表出现时，Jade 信息框下移到 TAB 列表下方的最小间距（0 ~ 40 像素）。
+	public static final int MIN_JADE_TAB_LIST_GAP = 0;
+	public static final int MAX_JADE_TAB_LIST_GAP = 40;
+	public static final int DEFAULT_JADE_TAB_LIST_GAP = 4;
 
 	// 收藏星样式：文字星形（可配色）/ 星形纹理 / 原版下界之星纹理；默认星形纹理。
 	public static final String FAVORITE_STAR_STYLE_STAR = "star";
@@ -961,6 +968,7 @@ public class TweakifyModConfig {
 	public final FixConfig fix = new FixConfig();
 	public final OptimizationConfig optimization = new OptimizationConfig();
 	public final TestingConfig testing = new TestingConfig();
+	public final CompatConfig compat = new CompatConfig();
 
 	// 运行期加速用的缓存集合，不参与序列化。
 	// volatile：命令写入发生在集成服务端线程，判定读发生在客户端线程，
@@ -1193,7 +1201,7 @@ public class TweakifyModConfig {
 	// 校验器已随字段搬到各分区，这里只汇总。
 	private boolean sanitizeAllFields() {
 		return general.sanitize() | functions.sanitize() | modified.sanitize()
-			| fix.sanitize() | optimization.sanitize();
+			| fix.sanitize() | optimization.sanitize() | compat.sanitize();
 	}
 
 	// 包私有：已登记字段级校验器的字段名，供测试校验覆盖度。
@@ -1203,6 +1211,7 @@ public class TweakifyModConfig {
 		names.addAll(modified.sanitizedFieldNames());
 		names.addAll(fix.sanitizedFieldNames());
 		names.addAll(optimization.sanitizedFieldNames());
+		names.addAll(compat.sanitizedFieldNames());
 		return names;
 	}
 

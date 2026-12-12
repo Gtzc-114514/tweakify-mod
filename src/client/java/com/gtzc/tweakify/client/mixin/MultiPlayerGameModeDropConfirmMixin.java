@@ -2,6 +2,7 @@ package com.gtzc.tweakify.client.mixin;
 
 import com.gtzc.tweakify.TweakifyMod;
 import com.gtzc.tweakify.client.state.DropConfirmState;
+import com.gtzc.tweakify.client.state.ItemFavoriteService;
 import com.gtzc.tweakify.config.TweakifyModConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
@@ -21,11 +22,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *
  * <p>第一次按键取消本次丢弃并在物品栏上方提示“再按一次确认”；
  * 确认窗口内对同一物品再次按键时放行原版逻辑。
+ *
+ * <p>收藏锁定优先于丢弃确认：当前选中的快捷栏物品被收藏且仍处于锁定状态时，
+ * 无论是游戏内 Q/Ctrl+Q 还是其他调用点，都在这里直接拦截。
  */
 @Mixin(MultiPlayerGameMode.class)
 public class MultiPlayerGameModeDropConfirmMixin {
 	@Inject(method = "dropItem", at = @At("HEAD"), cancellable = true)
 	private void tweakify$confirmDropItem(LocalPlayer player, boolean dropAll, CallbackInfo ci) {
+		// 物品收藏锁定：选中槽仍是被保护的收藏物品时不允许丢弃（含游戏内 Q/Ctrl+Q）。
+		if (ItemFavoriteService.isSelectedSlotLocked()) {
+			ci.cancel();
+			return;
+		}
 		TweakifyModConfig config = TweakifyMod.config();
 		ItemStack stack = player.getInventory().getSelectedItem();
 		DropConfirmState.Decision decision = DropConfirmState.evaluate(

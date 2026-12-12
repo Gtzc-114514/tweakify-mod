@@ -160,7 +160,9 @@ class TweakifyModConfigScreenTest {
 			TweakifyModConfigScreen.ConfigTab.FIXING,
 			TweakifyModConfigScreen.ConfigTab.OPTIMIZATION,
 			TweakifyModConfigScreen.ConfigTab.TESTING,
-			// 收藏标签固定在“测试”右侧。
+			// 兼容标签位于“测试”右侧（第三方模组联动）。
+			TweakifyModConfigScreen.ConfigTab.COMPAT,
+			// 收藏标签固定在“兼容”右侧。
 			TweakifyModConfigScreen.ConfigTab.FAVORITES
 		}, TweakifyModConfigScreen.ConfigTab.values());
 	}
@@ -633,10 +635,13 @@ class TweakifyModConfigScreenTest {
 				option, TweakifyModConfigScreen.ConfigTab.OPTIMIZATION);
 			boolean testing = TweakifyModConfigScreen.matchesTab(
 				option, TweakifyModConfigScreen.ConfigTab.TESTING);
+			boolean compat = TweakifyModConfigScreen.matchesTab(
+				option, TweakifyModConfigScreen.ConfigTab.COMPAT);
 			assertFalse(functions && modified, "option is in both tabs: " + option.getName());
 			assertFalse(functions && display, "option is in both tabs: " + option.getName());
 			assertFalse(display && modified, "option is in both tabs: " + option.getName());
-			assertTrue(functions || display || modified || general || fixing || optimization || testing,
+			assertTrue(functions || display || modified || general || fixing || optimization || testing
+					|| compat,
 				"option has no concrete tab: " + option.getName());
 		}
 	}

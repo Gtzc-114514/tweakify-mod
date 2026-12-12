@@ -75,11 +75,49 @@ class FavoritesStorageTest {
 	void jsonContainsBothLists() {
 		assertTrue(FavoritesStorage.toggleConfigFavorite("cameraMotion"));
 		assertTrue(FavoritesStorage.toggleWorldFavorite("world"));
+		FavoritesStorage.setItemFavorite(3, "minecraft:diamond_sword", 1, "{}");
 		String json = FavoritesStorage.toJson();
 		assertTrue(json.contains("\"configs\""));
 		assertTrue(json.contains("\"worlds\""));
+		assertTrue(json.contains("\"items\""));
 		assertTrue(json.contains("cameraMotion"));
 		assertTrue(json.contains("world"));
+		assertTrue(json.contains("minecraft:diamond_sword"));
+	}
+
+	@Test
+	void itemFavoritesPersistAndValidateSlots() {
+		FavoritesStorage.setItemFavorite(3, "minecraft:diamond_sword", 1, "{\"id\":\"minecraft:diamond_sword\"}");
+		assertEquals("minecraft:diamond_sword", FavoritesStorage.itemFavorite(3).itemId());
+		assertTrue(FavoritesStorage.isItemFavorite(3));
+		// 越界槽位与空物品 ID 不写入：与 PlayerInventory 的非装备槽位范围一致。
+		FavoritesStorage.setItemFavorite(FavoritesStorage.MAX_ITEM_FAVORITE_SLOT + 1, "minecraft:stone", 1, null);
+		FavoritesStorage.setItemFavorite(-1, "minecraft:stone", 1, null);
+		FavoritesStorage.setItemFavorite(4, "  ", 1, null);
+		assertFalse(FavoritesStorage.isItemFavorite(4));
+
+		FavoritesStorage.flushOnShutdown();
+		FavoritesStorage.resetForTest(file);
+		List<FavoritesStorage.ItemFavorite> reloaded = FavoritesStorage.itemFavorites();
+		assertEquals(1, reloaded.size());
+		assertEquals(new FavoritesStorage.ItemFavorite(3,
+			"minecraft:diamond_sword", 1, "{\"id\":\"minecraft:diamond_sword\"}"), reloaded.get(0));
+
+		FavoritesStorage.clearItemFavorite(3);
+		assertTrue(FavoritesStorage.itemFavorites().isEmpty());
+	}
+
+	@Test
+	void invalidItemEntriesAreIgnored() throws IOException {
+		Files.writeString(file, "{\"items\":[{\"slot\":-1,\"item\":\"minecraft:stone\"},"
+			+ "{\"slot\":4,\"item\":\"\"},"
+			+ "{\"slot\":5,\"item\":\"minecraft:stone\",\"count\":0},"
+			+ "{\"slot\":\"x\",\"item\":\"minecraft:stone\"},42]}");
+		List<FavoritesStorage.ItemFavorite> items = FavoritesStorage.itemFavorites();
+		assertEquals(1, items.size());
+		assertEquals(5, items.get(0).slot());
+		// 数量下限为 1：0 或负数在读取时被夹紧。
+		assertEquals(1, items.get(0).count());
 	}
 
 	@Test

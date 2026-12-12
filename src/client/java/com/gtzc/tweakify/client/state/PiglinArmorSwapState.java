@@ -208,6 +208,16 @@ public final class PiglinArmorSwapState {
 			: inventoryIndex;
 	}
 
+	// 收藏锁定的背包槽不参与自动换装：本功能直接调用容器点击，不经过界面层拦截。
+	private static boolean isFavoriteInventorySlot(int inventoryIndex) {
+		return ItemFavoriteService.isLockedSlotIndex(inventoryIndex);
+	}
+
+	// 背包菜单槽位号 → 是否收藏锁定（主背包 9–35、快捷栏 36–44↔0–8；其余槽位不参加收藏）。
+	private static boolean isFavoriteMenuSlot(int menuSlot) {
+		return ItemFavoriteService.isLockedMenuSlot(menuSlot);
+	}
+
 	// 对应护甲部位的金制装备。
 	static Item goldItemFor(EquipmentSlot slot) {
 		return switch (slot) {
@@ -219,10 +229,13 @@ public final class PiglinArmorSwapState {
 		};
 	}
 
-	// 在背包里找第一件对应部位的金制装备，找不到返回 -1。
+	// 在背包里找第一件对应部位的金制装备，找不到返回 -1；收藏锁定的槽位跳过。
 	private static int findGoldArmor(Inventory inventory, EquipmentSlot slot) {
 		Item gold = goldItemFor(slot);
 		for (int i = 0; i < Inventory.INVENTORY_SIZE; i++) {
+			if (isFavoriteInventorySlot(i)) {
+				continue;
+			}
 			if (inventory.getItem(i).getItem() == gold) {
 				return i;
 			}
@@ -283,6 +296,10 @@ public final class PiglinArmorSwapState {
 				continue;
 			}
 			SwapRecord record = entry.getValue();
+			// 原装备落在收藏槽里：该槽不能自动移走，保留记录但不执行恢复。
+			if (isFavoriteMenuSlot(record.menuSlot())) {
+				continue;
+			}
 			if (!isRecordValid(player, menu, slot, record)) {
 				// 玩家手动动过装备或背包槽：交给 pruneInvalidRecords 统一清理。
 				continue;
@@ -360,7 +377,7 @@ public final class PiglinArmorSwapState {
 			: Math.min(InventoryMenu.SHIELD_SLOT, menu.slots.size() - 1);
 		if (original.isEmpty()) {
 			for (int i = InventoryMenu.INV_SLOT_START; i <= end; i++) {
-				if (i != excludedSlot && menu.getSlot(i).getItem().isEmpty()) {
+				if (i != excludedSlot && !isFavoriteMenuSlot(i) && menu.getSlot(i).getItem().isEmpty()) {
 					return i;
 				}
 			}
@@ -369,7 +386,8 @@ public final class PiglinArmorSwapState {
 		int best = -1;
 		int bestDistance = Integer.MAX_VALUE;
 		for (int i = InventoryMenu.INV_SLOT_START; i <= end; i++) {
-			if (i == excludedSlot || !ItemStack.isSameItemSameComponents(menu.getSlot(i).getItem(), original)) {
+			if (i == excludedSlot || isFavoriteMenuSlot(i)
+				|| !ItemStack.isSameItemSameComponents(menu.getSlot(i).getItem(), original)) {
 				continue;
 			}
 			int distance = Math.abs(i - excludedSlot);

@@ -28,6 +28,8 @@ public final class ConfigCatalog {
 		FIX,
 		/** 测试/开发辅助功能（档案编辑器等）。 */
 		TESTING,
+		/** 与第三方模组（Jade 等）的联动。 */
+		COMPAT,
 		/** 性能优化类（MiniHUD 掉帧优化等）。 */
 		OPTIMIZATION,
 		/** 同时归入“功能”与“通用”两个标签。 */
@@ -86,6 +88,7 @@ public final class ConfigCatalog {
 		ModifiedCatalogEntries.addPart11(entries);
 		GeneralCatalogEntries.addPart2(entries);
 		TestingCatalogEntries.addPart1(entries);
+		CompatibilityCatalogEntries.addPart1(entries);
 		validate(entries);
 		return entries;
 	}
@@ -135,6 +138,11 @@ public final class ConfigCatalog {
 	// 测试标签的根节点（可带命令）。
 	static Entry testing(String name, boolean command) {
 		return new Entry(name, null, Tab.TESTING, command);
+	}
+
+	// 兼容标签的根节点（可带命令）。
+	static Entry compat(String name, boolean command) {
+		return new Entry(name, null, Tab.COMPAT, command);
 	}
 
 	static Entry child(String parent, String name) {

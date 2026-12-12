@@ -10,6 +10,7 @@ import com.gtzc.tweakify.client.render.BetterScreenshotManager;
 import com.gtzc.tweakify.client.render.ChiseledBookshelfVisualizer;
 import com.gtzc.tweakify.client.render.CustomWindowIcon;
 import com.gtzc.tweakify.client.render.ExplosionRangeState;
+import com.gtzc.tweakify.client.render.GhostItemTint;
 import com.gtzc.tweakify.client.render.LocatorCompass;
 import com.gtzc.tweakify.client.render.ScreenshotChatCards;
 import com.gtzc.tweakify.client.render.StatusEffectTimerRenderer;
@@ -22,6 +23,7 @@ import com.gtzc.tweakify.client.state.ElytraFireworkState;
 import com.gtzc.tweakify.client.state.EnchantmentTooltipDescriptions;
 import com.gtzc.tweakify.client.state.FlightDriftState;
 import com.gtzc.tweakify.client.state.ForceCrawlState;
+import com.gtzc.tweakify.client.state.ItemFavoriteService;
 import com.gtzc.tweakify.client.state.LockedTradesPayload;
 import com.gtzc.tweakify.client.state.LogCleanupState;
 import com.gtzc.tweakify.client.state.MerchantMenuAccess;
@@ -89,8 +91,11 @@ public class TweakifyModClient implements ClientModInitializer, IInitializationH
 		// 各状态机合并到同一个 tick 监听：执行顺序固定，也省掉多监听器的分发开销。
 		ClientTickEvents.START_CLIENT_TICK.register(TweakifyModClient::onStartTick);
 		// 聊天草稿属于当前世界/服务器会话：断线或切换世界后丢弃，避免跨存档/跨服泄漏。
-		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
-			ChatInputMemoryState.beginSession());
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+			ChatInputMemoryState.beginSession();
+			// 新会话的注册表可能不同：清空物品收藏的虚影解析缓存，首次渲染重新解码。
+			ItemFavoriteService.reset();
+		});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			BetterScreenshotManager.cancelHighResolution(client);
 			ChatInputMemoryState.endSession();
@@ -101,6 +106,8 @@ public class TweakifyModClient implements ClientModInitializer, IInitializationH
 			// 消耗品优化与书架可视化的会话内状态：断线后不能带入下一个服务器。
 			ConsumableOptimization.reset();
 			ChiseledBookshelfVisualizer.clear();
+			// 物品收藏的虚影解析结果绑定当前世界的注册表：断线时释放，避免带到下一个存档。
+			ItemFavoriteService.reset();
 		});
 		// 配置写盘节流后的兜底：tick 结束时提交尚未写盘的修改，并把后台写盘结果取回客户端线程；
 		// 命令改值后也在这里把 MaLiLib 选项同步一次（服务端线程 → 客户端线程）。
@@ -213,6 +220,8 @@ public class TweakifyModClient implements ClientModInitializer, IInitializationH
 	private static void onStartTick(Minecraft client) {
 		// 先推进 tick 序号：状态机写入的标记只在本次 tick 内有效。
 		TickClock.advance();
+		// 虚影物品的屏幕坐标每帧重建：清空上一帧的登记，避免影响其它界面。
+		GhostItemTint.beginFrame();
 		OffhandFallbackState.tick(client);
 		MiningCooldownState.tick(client);
 		UseCooldownState.tick(client);
@@ -223,6 +232,8 @@ public class TweakifyModClient implements ClientModInitializer, IInitializationH
 		BlockMarkerScanner.tick(client);
 		ElytraFireworkState.tick(client);
 		PiglinArmorSwapState.tick(client);
+		// 物品收藏：收藏槽为空时把背包里检回的同类物品自动放回。
+		ItemFavoriteService.tick(client);
 		AttackRangeState.tick(client);
 		ExplosionRangeState.tick(client);
 		// 雕刻书架可视化：解析准星目标，必要时向集成服务端请求最新内容。

@@ -47,6 +47,10 @@ final class GeneralCatalogEntries {
 		entries.add(child("favoriteSystem", "favoriteSourceJump"));
 		entries.add(child("favoriteSystem", "favoriteGlobalSearch"));
 		entries.add(child("favoriteSystem", "favoriteWorlds"));
+		// 背包物品收藏：Ctrl+右键收藏、左上角星标、锁定与死亡虚影归位。
+		entries.add(child("favoriteSystem", "favoriteItems"));
+		entries.add(child("favoriteSystem", "favoriteItemLock"));
+		entries.add(child("favoriteSystem", "favoriteItemDeathReturn"));
 		entries.add(child("favoriteSystem", "favoriteIncludeChildren"));
 		entries.add(general("searchHighlight", true));
 		entries.add(child("searchHighlight", "searchHighlightColor"));
@@ -69,7 +73,6 @@ final class GeneralCatalogEntries {
 		entries.add(child("fastScroll", "fastScrollMultiplier"));
 		// 更好的条目选择器（通用标签）：字符串列表的 ID 行提供图标与图形选择器。
 		entries.add(general("betterRegistryPicker", false));
-		entries.add(child("betterRegistryPicker", "registryPickerEntityModels"));
 		// 可拖动资源包（通用标签）：两个列表都支持拖动排序。
 		entries.add(general("draggableResourcePacks", false));
 	}

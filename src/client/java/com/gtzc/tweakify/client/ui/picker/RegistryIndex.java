@@ -203,6 +203,11 @@ public final class RegistryIndex {
 		if (egg != null) {
 			return egg;
 		}
+		// 没有刷怪蛋的生物（鱼、美西螈等）优先用生物桶，避免退化成名称标签。
+		Item bucket = iconFor(id.withPath(id.getPath() + "_bucket"));
+		if (bucket != null) {
+			return bucket;
+		}
 		Item same = iconFor(id);
 		if (same != null) {
 			return same;
