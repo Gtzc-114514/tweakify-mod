@@ -14,7 +14,7 @@ public interface PlayerTabOverlayAccessor {
 	@Accessor("visible")
 	boolean tweakify$visible();
 
-	// 页眉/页脚为空时返回 null；空字符串仍是非 null（原版会占一行高度）。
+	// 页眉/页脚为空时返回 null；空字符串仍是非 null（原版仍计入 1 像素分隔高度）。
 	@Accessor("header")
 	Component tweakify$header();
 

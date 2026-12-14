@@ -51,6 +51,9 @@ public final class FavoritesStorage {
 	private static final Set<String> WORLD_FAVORITES = new LinkedHashSet<>();
 	// 槽位 -> 收藏物品；TreeMap 保证写盘顺序稳定（按槽位升序）。
 	private static final Map<Integer, ItemFavorite> ITEM_FAVORITES = new TreeMap<>();
+	// 热路径快照：HUD/容器每帧按槽位查询收藏，避免 synchronized 与每次复制列表；
+	// 写操作与加载完成后重建，单个 volatile 资源整体发布，避免 map 与 list 分开发布的撕裂读。
+	private static volatile Snapshot snapshot = Snapshot.EMPTY;
 
 	// 一个背包收藏：槽位 + 物品标识 + 数量 + 完整物品数据（用于死亡后的变暗物品虚影）。
 	// data 是客户端序列化后的物品 JSON，存储层不解析，避免依赖注册表。
@@ -66,9 +69,14 @@ public final class FavoritesStorage {
 		}
 	}
 
+	// 物品收藏的不可变只读视图：槽位查询与按槽位升序的列表总是来自同一版本。
+	private record Snapshot(Map<Integer, ItemFavorite> view, List<ItemFavorite> list) {
+		private static final Snapshot EMPTY = new Snapshot(Map.of(), List.of());
+	}
+
 	// 测试可注入的路径；生产环境走 config 目录。
 	private static Path filePathOverride;
-	private static boolean loaded;
+	private static volatile boolean loaded;
 
 	private FavoritesStorage() {
 	}
@@ -120,13 +128,20 @@ public final class FavoritesStorage {
 		return List.copyOf(WORLD_FAVORITES);
 	}
 
-	// 槽位上的物品收藏；没有收藏时返回 null。
-	public static synchronized ItemFavorite itemFavorite(int slot) {
-		ensureLoaded();
-		return ITEM_FAVORITES.get(slot);
+	// 槽位上的物品收藏；没有收藏时返回 null。已加载后走无锁快照，供渲染帧查询。
+	public static ItemFavorite itemFavorite(int slot) {
+		if (loaded) {
+			return snapshot.view().get(slot);
+		}
+		return itemFavoriteAfterLoad(slot);
 	}
 
-	public static synchronized boolean isItemFavorite(int slot) {
+	private static synchronized ItemFavorite itemFavoriteAfterLoad(int slot) {
+		ensureLoaded();
+		return snapshot.view().get(slot);
+	}
+
+	public static boolean isItemFavorite(int slot) {
 		return itemFavorite(slot) != null;
 	}
 
@@ -138,6 +153,7 @@ public final class FavoritesStorage {
 			return;
 		}
 		ITEM_FAVORITES.put(slot, new ItemFavorite(slot, itemId, Math.max(1, count), data));
+		refreshItemSnapshots();
 		scheduleSave();
 	}
 
@@ -145,20 +161,28 @@ public final class FavoritesStorage {
 	public static synchronized void clearItemFavorite(int slot) {
 		ensureLoaded();
 		if (ITEM_FAVORITES.remove(slot) != null) {
+			refreshItemSnapshots();
 			scheduleSave();
 		}
 	}
 
-	// 全部物品收藏快照（按槽位升序）。
-	public static synchronized List<ItemFavorite> itemFavorites() {
-		ensureLoaded();
-		return List.copyOf(ITEM_FAVORITES.values());
+	// 全部物品收藏快照（按槽位升序）。已加载后直接返回不可变快照，不重复复制。
+	public static List<ItemFavorite> itemFavorites() {
+		if (loaded) {
+			return snapshot.list();
+		}
+		return itemFavoritesAfterLoad();
 	}
 
-	// 已收藏槽位快照：渲染每帧遍历槽位时使用，避免外部修改内部集合。
+	private static synchronized List<ItemFavorite> itemFavoritesAfterLoad() {
+		ensureLoaded();
+		return snapshot.list();
+	}
+
+	// 已收藏槽位快照：避免外部修改内部集合。
 	public static synchronized Set<Integer> itemFavoriteSlots() {
 		ensureLoaded();
-		return Collections.unmodifiableSet(new LinkedHashSet<>(ITEM_FAVORITES.keySet()));
+		return Collections.unmodifiableSet(new LinkedHashSet<>(snapshot.view().keySet()));
 	}
 
 	// 收敛世界收藏：只保留仍然存在的存档（外部删档/改名后清理悬空记录）。
@@ -194,12 +218,14 @@ public final class FavoritesStorage {
 	}
 
 	// 主动加载一次收藏文件：客户端初始化时调用，确保首次打开配置界面就能按收藏置顶。
+	// 加载完成后才置 loaded=true：避免其他线程在读取一半时看到空快照。
 	public static synchronized void ensureLoaded() {
 		if (loaded) {
 			return;
 		}
-		loaded = true;
 		loadFromDisk();
+		refreshItemSnapshots();
+		loaded = true;
 	}
 
 	private static void loadFromDisk() {
@@ -239,6 +265,17 @@ public final class FavoritesStorage {
 		CONFIG_FAVORITES.clear();
 		WORLD_FAVORITES.clear();
 		ITEM_FAVORITES.clear();
+		refreshItemSnapshots();
+	}
+
+	// 重建物品收藏快照：只在写操作/加载/清空后调用，渲染帧只读 volatile 快照。
+	private static void refreshItemSnapshots() {
+		if (ITEM_FAVORITES.isEmpty()) {
+			snapshot = Snapshot.EMPTY;
+			return;
+		}
+		Map<Integer, ItemFavorite> view = Collections.unmodifiableMap(new TreeMap<>(ITEM_FAVORITES));
+		snapshot = new Snapshot(view, List.copyOf(view.values()));
 	}
 
 	// 只接受字符串元素；其它类型（手工编辑写坏）静默跳过，不影响其余收藏。

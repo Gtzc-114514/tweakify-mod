@@ -19,11 +19,13 @@ import com.gtzc.tweakify.client.render.BlockMarkerScanner;
 import com.gtzc.tweakify.client.state.ChatInputMemoryState;
 import com.gtzc.tweakify.client.state.ConsumableOptimization;
 import com.gtzc.tweakify.client.state.CopyIdFeature;
+import com.gtzc.tweakify.client.state.DisconnectCleanupScheduler;
 import com.gtzc.tweakify.client.state.ElytraFireworkState;
 import com.gtzc.tweakify.client.state.EnchantmentTooltipDescriptions;
 import com.gtzc.tweakify.client.state.FlightDriftState;
 import com.gtzc.tweakify.client.state.ForceCrawlState;
 import com.gtzc.tweakify.client.state.ItemFavoriteService;
+import com.gtzc.tweakify.client.state.JadeTabListCompat;
 import com.gtzc.tweakify.client.state.LockedTradesPayload;
 import com.gtzc.tweakify.client.state.LogCleanupState;
 import com.gtzc.tweakify.client.state.MerchantMenuAccess;
@@ -77,6 +79,9 @@ import java.util.Locale;
 public class TweakifyModClient implements ClientModInitializer, IInitializationHandler {
 	private static boolean renderBackendLogged;
 	private static boolean remoteServerLogged;
+	// 断线清理调度器：清理动作只访问客户端会话缓存，在客户端线程执行。
+	private static final DisconnectCleanupScheduler DISCONNECT_CLEANUP =
+		new DisconnectCleanupScheduler(() -> resetDisconnectedSession(Minecraft.getInstance()));
 
 	@Override
 	public void onInitializeClient() {
@@ -92,26 +97,23 @@ public class TweakifyModClient implements ClientModInitializer, IInitializationH
 		ClientTickEvents.START_CLIENT_TICK.register(TweakifyModClient::onStartTick);
 		// 聊天草稿属于当前世界/服务器会话：断线或切换世界后丢弃，避免跨存档/跨服泄漏。
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+			// 上一会话被 dropAllTasks 丢弃的断线清理先补齐，再开始新会话。
+			DISCONNECT_CLEANUP.runPending();
 			ChatInputMemoryState.beginSession();
 			// 新会话的注册表可能不同：清空物品收藏的虚影解析缓存，首次渲染重新解码。
 			ItemFavoriteService.reset();
 		});
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
-			BetterScreenshotManager.cancelHighResolution(client);
-			ChatInputMemoryState.endSession();
-			// 截图卡片绑定当前会话聊天；断线时释放缩略图纹理，避免累积。
-			ScreenshotChatCards.clear();
-			// 附魔描述计划缓存键含 RegistryAccess/Component：断线时主动释放。
-			EnchantmentTooltipDescriptions.clearCache();
-			// 消耗品优化与书架可视化的会话内状态：断线后不能带入下一个服务器。
-			ConsumableOptimization.reset();
-			ChiseledBookshelfVisualizer.clear();
-			// 物品收藏的虚影解析结果绑定当前世界的注册表：断线时释放，避免带到下一个存档。
-			ItemFavoriteService.reset();
-		});
+		// DISCONNECT 在断网时可能由 Netty 线程在 channelInactive 中触发，不会自动切回客户端线程；
+		// 主动断开时 client.execute 入队的任务又会被 Minecraft.disconnect 的 dropAllTasks 清空，
+		// 因此由调度器登记待清理标记：execute 尽早执行，tick/JOIN/关闭时排空兜底。
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
+			DISCONNECT_CLEANUP.request(client.isSameThread(),
+				() -> client.execute(DISCONNECT_CLEANUP::runPending)));
 		// 配置写盘节流后的兜底：tick 结束时提交尚未写盘的修改，并把后台写盘结果取回客户端线程；
 		// 命令改值后也在这里把 MaLiLib 选项同步一次（服务端线程 → 客户端线程）。
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			// 断线清理任务被 dropAllTasks 丢弃时在下一 tick 补执行。
+			DISCONNECT_CLEANUP.runPending();
 			BetterScreenshotManager.tick(client);
 			TweakifyModConfigOptions.flushPendingSave();
 			TweakifyModConfigOptions.pollSaveResults();
@@ -132,8 +134,11 @@ public class TweakifyModClient implements ClientModInitializer, IInitializationH
 		// 关闭流程不再等待磁盘 IO，慢盘/杀软扫描不会卡住退出界面。
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
 			long scheduleStartNanos = System.nanoTime();
-			BetterScreenshotManager.cancelHighResolution(client);
-			ScreenshotChatCards.clear();
+			// 退出时 DISCONNECT 发生在 CLIENT_STOPPING 之后且之后不再 tick：
+			// 有遗留请求先排空，否则同步补一次会话清理（清理幂等）。
+			if (!DISCONNECT_CLEANUP.runPending()) {
+				resetDisconnectedSession(client);
+			}
 			try {
 				ScrollMemory.flushOnShutdownAsync();
 				FavoritesStorage.flushOnShutdownAsync();
@@ -205,6 +210,25 @@ public class TweakifyModClient implements ClientModInitializer, IInitializationH
 					access.tweakify$setLockedOffers(payload.offers().orElse(null));
 				}
 			}));
+	}
+
+	// 会话断线清理：必须在客户端线程执行（DISCONNECT 可能来自 Netty 线程）。
+	// 前 7 项顺序保持与旧实现一致：窗口/截图状态 → 聊天会话 → 缓存 → 物品收藏；
+	// 末尾追加第 8 项 Jade 兼容缓存清理。
+	private static void resetDisconnectedSession(Minecraft client) {
+		BetterScreenshotManager.cancelHighResolution(client);
+		ChatInputMemoryState.endSession();
+		// 截图卡片绑定当前会话聊天；断线时释放缩略图纹理，避免累积。
+		ScreenshotChatCards.clear();
+		// 附魔描述计划缓存键含 RegistryAccess/Component：断线时主动释放。
+		EnchantmentTooltipDescriptions.clearCache();
+		// 消耗品优化与书架可视化的会话内状态：断线后不能带入下一个服务器。
+		ConsumableOptimization.reset();
+		ChiseledBookshelfVisualizer.clear();
+		// 物品收藏的虚影解析结果绑定当前世界的注册表：断线时释放，避免带到下一个存档。
+		ItemFavoriteService.reset();
+		// Jade 兼容缓存的页眉/页脚组件属于上一会话，断线时释放。
+		JadeTabListCompat.reset();
 	}
 
 	// 收尾线程等待超时后的同步兜底：窗口已关闭，宁可多花一点时间也不能丢最后一份数据。

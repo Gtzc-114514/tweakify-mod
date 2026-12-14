@@ -52,7 +52,11 @@ public final class ItemFavoriteService {
 
 	private static int autoReturnCooldown;
 
-	private record GhostCache(String data, ItemStack stack) {
+	private record GhostCache(String itemId, String data, ItemStack stack) {
+		boolean matches(FavoritesStorage.ItemFavorite favorite) {
+			return Objects.equals(itemId, favorite.itemId())
+				&& Objects.equals(data, favorite.data());
+		}
 	}
 
 	private ItemFavoriteService() {
@@ -60,8 +64,8 @@ public final class ItemFavoriteService {
 
 	// 物品收藏总开关：跟随收藏系统总开关，关闭后不画星、不锁槽。
 	public static boolean enabled() {
-		return TweakifyMod.config().general.favoriteSystem
-			&& TweakifyMod.config().general.favoriteItems;
+		TweakifyModConfig config = TweakifyMod.config();
+		return config.general.favoriteSystem && config.general.favoriteItems;
 	}
 
 	// 锁定：被收藏槽位不能被移动/拿起/丢弃。
@@ -234,6 +238,10 @@ public final class ItemFavoriteService {
 	// 容器槽位显示：有收藏时画星标；槽内为空且开启死亡继承时画变暗的物品虚影。
 	public static void renderSlotDecorations(GuiGraphicsExtractor gui, Slot slot,
 											 int mouseX, int mouseY) {
+		// 总开关关闭时先退出：不必解析槽位归属或查询收藏表。
+		if (!enabled()) {
+			return;
+		}
 		int index = playerSlotIndex(slot);
 		if (index < 0) {
 			return;
@@ -246,14 +254,14 @@ public final class ItemFavoriteService {
 	// HUD 快捷栏：槽位 0–8，x/y 为原版快捷栏物品左上角；没有鼠标悬停状态。
 	public static void renderHudSlotDecorations(GuiGraphicsExtractor gui, int index, ItemStack stack,
 												 int x, int y) {
+		if (!enabled()) {
+			return;
+		}
 		renderFavoriteAt(gui, index, stack, x, y, false);
 	}
 
 	private static void renderFavoriteAt(GuiGraphicsExtractor gui, int index, ItemStack stack,
 										 int x, int y, boolean hovered) {
-		if (!enabled()) {
-			return;
-		}
 		FavoritesStorage.ItemFavorite favorite = FavoritesStorage.itemFavorite(index);
 		if (favorite == null) {
 			return;
@@ -410,7 +418,7 @@ public final class ItemFavoriteService {
 		if (favorite.data() == null || favorite.data().isBlank()) {
 			return true;
 		}
-		ItemStack cached = ghostOf(favorite);
+		ItemStack cached = cachedGhostStack(favorite);
 		if (cached.isEmpty()) {
 			// 解码失败（注册表变化/数据损坏）时退化为只比较物品 ID，保持锁定而不是静默解锁。
 			return true;
@@ -418,15 +426,21 @@ public final class ItemFavoriteService {
 		return ItemStack.isSameItemSameComponents(stack, cached);
 	}
 
-	// 已解析的虚影物品（数量为 1，调用方按需设置数量）。
-	private static ItemStack ghostOf(FavoritesStorage.ItemFavorite favorite) {
+	// 签名匹配用已解析物品：直接返回缓存实例，渲染帧匹配不复制 ItemStack。
+	// 调用方不得修改返回值。
+	private static ItemStack cachedGhostStack(FavoritesStorage.ItemFavorite favorite) {
 		GhostCache cached = GHOST_CACHE.get(favorite.slot());
-		if (cached != null && Objects.equals(cached.data(), favorite.data())) {
-			return cached.stack().copy();
+		if (cached != null && cached.matches(favorite)) {
+			return cached.stack();
 		}
 		ItemStack decoded = decodeStack(favorite.data());
-		GHOST_CACHE.put(favorite.slot(), new GhostCache(favorite.data(), decoded.copy()));
+		GHOST_CACHE.put(favorite.slot(), new GhostCache(favorite.itemId(), favorite.data(), decoded));
 		return decoded;
+	}
+
+	// 绘制用虚影物品（数量为 1，调用方按需设置数量）：每次返回副本。
+	private static ItemStack ghostOf(FavoritesStorage.ItemFavorite favorite) {
+		return cachedGhostStack(favorite).copy();
 	}
 
 	private static String encodeStack(ItemStack stack) {

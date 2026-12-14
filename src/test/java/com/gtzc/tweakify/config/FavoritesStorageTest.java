@@ -108,6 +108,36 @@ class FavoritesStorageTest {
 	}
 
 	@Test
+	void itemFavoriteSnapshotsRefreshOnMutationWithoutMutatingEarlierCopies() {
+		assertTrue(FavoritesStorage.itemFavorites().isEmpty());
+		FavoritesStorage.setItemFavorite(3, "minecraft:diamond_sword", 2, null);
+		List<FavoritesStorage.ItemFavorite> first = FavoritesStorage.itemFavorites();
+		assertEquals(1, first.size());
+		assertEquals("minecraft:diamond_sword", FavoritesStorage.itemFavorite(3).itemId());
+		FavoritesStorage.setItemFavorite(1, "minecraft:stone", 1, null);
+		List<FavoritesStorage.ItemFavorite> second = FavoritesStorage.itemFavorites();
+		assertEquals(1, first.size(), "earlier snapshot must not be mutated");
+		assertEquals(List.of(1, 3), second.stream()
+			.map(FavoritesStorage.ItemFavorite::slot).toList());
+		assertEquals("minecraft:stone", FavoritesStorage.itemFavorite(1).itemId());
+
+		FavoritesStorage.clearItemFavorite(3);
+		assertFalse(FavoritesStorage.isItemFavorite(3));
+		assertEquals(List.of(1), FavoritesStorage.itemFavorites().stream()
+			.map(FavoritesStorage.ItemFavorite::slot).toList());
+		assertEquals(2, second.size(), "earlier snapshot must not be mutated by clear");
+	}
+
+	@Test
+	void itemFavoriteSnapshotsRebuildAfterReload() throws IOException {
+		FavoritesStorage.setItemFavorite(4, "minecraft:bread", 5, null);
+		FavoritesStorage.flushOnShutdown();
+		FavoritesStorage.resetForTest(file);
+		assertEquals("minecraft:bread", FavoritesStorage.itemFavorite(4).itemId());
+		assertEquals(1, FavoritesStorage.itemFavorites().size());
+	}
+
+	@Test
 	void invalidItemEntriesAreIgnored() throws IOException {
 		Files.writeString(file, "{\"items\":[{\"slot\":-1,\"item\":\"minecraft:stone\"},"
 			+ "{\"slot\":4,\"item\":\"\"},"

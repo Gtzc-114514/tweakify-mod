@@ -68,7 +68,8 @@ class MixinInjectionTargetTest {
 	private static final List<String> MANIFESTS = List.of(
 		"tweakify-mod.client.mixins.json",
 		"tweakify-mod.minihud.mixins.json",
-		"tweakify-mod.modmenu.mixins.json");
+		"tweakify-mod.modmenu.mixins.json",
+		"tweakify-mod.jade.mixins.json");
 
 	private static final String MIXIN_ANNOTATION = "Lorg/spongepowered/asm/mixin/Mixin;";
 

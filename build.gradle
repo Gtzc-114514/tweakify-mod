@@ -97,6 +97,18 @@ dependencies {
 	compileOnly("fi.dy.masa.minihud:minihud-fabric-26.3:${project.minihud_version}") {
 		transitive = false
 	}
+
+	// Jade is optional: only used by the optional Jade compatibility mixin config.
+	// 放进编译类路径让 IDE 的 Mixin 插件能解析 @Mixin(targets = ...) 目标与注入点；
+	// 不打包进模组，未安装 Jade 时条件 Mixin 配置不会加载。
+	compileOnly("maven.modrinth:jade:${project.jade_version}") {
+		transitive = false
+	}
+	// localRuntime: available when running the client in the dev environment, not bundled.
+	// 没有它 JadeMixinPlugin 的启用分支在 runClient 与注入点校验里永远走不到。
+	localRuntime("maven.modrinth:jade:${project.jade_version}") {
+		transitive = false
+	}
 	// localRuntime: available when running the client in the dev environment, not bundled.
 	// 没有它，MiniHudMixinPlugin 的启用分支在 runClient 里永远走不到。
 	localRuntime("fi.dy.masa.minihud:minihud-fabric-26.3:${project.minihud_version}") {

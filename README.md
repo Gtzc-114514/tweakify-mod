@@ -66,7 +66,7 @@
 | MaLiLib | 0.30.2（必需） |
 | Mod Menu | 21.0.0（可选，仅用于提供模组列表入口） |
 | MiniHUD | 0.41.2（可选，仅用于 MiniHUD 掉帧优化） |
-| Jade | 可选，仅用于「Jade 与 TAB 列表兼容」；未安装时该兼容项不生效 |
+| Jade | 26.3.5+fabric（可选，仅用于「Jade 与 TAB 列表兼容」；未安装时该兼容项不生效） |
 | Java | 25 |
 
 <a name="features"></a>
