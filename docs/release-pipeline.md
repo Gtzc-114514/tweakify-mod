@@ -1165,6 +1165,38 @@ v1.0.2 之后累积的 CI 改动在本次发布首次真实生效，版本一致
 > 配置升级到 V7，旧主配置与配置档案均迁移到 `highlightPresets`。本地 `gradlew test`（175 类、1079 例）、
 > `gradlew loaderTest`（3 类、4 例）与完整 `gradlew build`（含 GameTest）全部通过。
 
+## 验证记录：v1.3.5 发布
+
+本次为修复与优化版本（Jade 兼容布局偏差与断线清理并发修复、物品收藏与 Jade 折行缓存优化、Jade 兼容基准依赖）；
+`release.yml` 自 v1.3.1 起无改动：
+
+| 项 | 值 |
+| --- | --- |
+| Run ID | `49355980721` |
+| 对应提交 | `ebaf4b6`（`v1.3.5` 标签提交；含 1.3.5 版本号、notes、README、版本索引） |
+| 触发 | push tag `v1.3.5` |
+| 结论 | **success**（job 耗时 1 分 56 秒，run 2 分 00 秒） |
+| 步骤结果 | `release.yml` 定义的 **11 个步骤全部通过** |
+
+关键验证点：
+
+| 步骤 | 验证内容 | 结果 |
+| --- | --- | --- |
+| `resolve mod version` | 从 `gradle.properties` 解析出 `1.3.5` | ✅ |
+| `verify tag matches mod version` | 标签 `v1.3.5` 去前缀后与版本 `1.3.5` 一致 | ✅ |
+| `verify jar mod version` | jar 内 `fabric.mod.json` 的 `1.3.5` 与版本一致 | ✅ |
+| `resolve release notes` | 找到非空的 `docs/release-notes/v1.3.5.md`，`body_path` 生效 | ✅ |
+| `create GitHub Release` | Release 已创建（非 draft / 非 prerelease），正文以手写标题 `## Tweakify Mod 1.3.5` 开头并含 compare 链接 | ✅ |
+
+产物：`tweakify-mod-1.3.5.jar`（1,441,300 字节）、`tweakify-mod-1.3.5-sources.jar`（1,096,230 字节）。
+
+同时 main 分支 push 触发的 `build.yml`（run `49355949820`，Windows compile 1 分 31 秒、build 1 分 41 秒，run 1 分 45 秒）同为 success。
+
+> 备注：本版本修复 Jade 与 TAB 列表兼容的页眉/页脚折行宽度、80 人上限与空组件 1px 边界，并将断线清理统一迁到客户端线程
+> （待清理标记 + tick/JOIN/停止同步兜底，覆盖 dropAllTasks 清空队列）；物品收藏匹配不再复制 ItemStack，收藏存储改为
+> 单个 volatile 不可变快照无锁读取；新增 Jade `26.3.5+fabric` 可选依赖与注入点静态校验。本地 `gradlew test`
+> （181 类、1108 例）、`gradlew loaderTest`（3 类、4 例）与完整 `gradlew build`（含 GameTest 11 项）全部通过。
+
 ## 已知但决定不改的点
 
 | # | 位置 | 内容 | 不修理由 |
