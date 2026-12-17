@@ -1197,6 +1197,35 @@ v1.0.2 之后累积的 CI 改动在本次发布首次真实生效，版本一致
 > 单个 volatile 不可变快照无锁读取；新增 Jade `26.3.5+fabric` 可选依赖与注入点静态校验。本地 `gradlew test`
 > （181 类、1108 例）、`gradlew loaderTest`（3 类、4 例）与完整 `gradlew build`（含 GameTest 11 项）全部通过。
 
+## 验证记录：v1.3.6 发布
+
+本次为功能版本（陶罐取物、共享坐标、指令注释与聊天元数据/安全修复）；`release.yml` 自 v1.3.1 起无改动：
+
+| 项 | 值 |
+| --- | --- |
+| Run ID | `50098173673` |
+| 对应提交 | `2686519`（`v1.3.6` 标签提交；含 1.3.6 版本号、notes、版本索引） |
+| 触发 | push tag `v1.3.6` |
+| 结论 | **success**（job 耗时 1 分 20 秒，run 1 分 22 秒） |
+| 步骤结果 | `release.yml` 定义的 **11 个步骤全部通过** |
+
+关键验证点：
+
+| 步骤 | 验证内容 | 结果 |
+| --- | --- | --- |
+| `resolve mod version` | 从 `gradle.properties` 解析出 `1.3.6` | ✅ |
+| `verify tag matches mod version` | 标签 `v1.3.6` 去前缀后与版本 `1.3.6` 一致 | ✅ |
+| `verify jar mod version` | jar 内 `fabric.mod.json` 的 `1.3.6` 与版本一致 | ✅ |
+| `resolve release notes` | 找到非空的 `docs/release-notes/v1.3.6.md`，`body_path` 生效 | ✅ |
+| `create GitHub Release` | Release 已创建（非 draft / 非 prerelease），正文以手写标题 `## Tweakify Mod 1.3.6` 开头并含 compare 链接 | ✅ |
+
+产物：`tweakify-mod-1.3.6.jar`（1,606,787 字节）、`tweakify-mod-1.3.6-sources.jar`（1,210,910 字节）。
+
+同时 main 分支 push 触发的 `build.yml`（run `50098153423`，Windows compile 59 秒、build 1 分 19 秒，run 1 分 23 秒）同为 success。
+
+> 备注：本版本新增蹲下右键陶罐取物、共享坐标（`{ctp}` 内联分享、`/ctp` 邀请与 `@a/@s` 补全、可信管理员与聊天队列安全加固）以及「更好的指令了解」指令注释（全量指令覆盖与四语言词条），并修复聊天过滤/超长消息/陶罐预测/极窄窗口布局问题。本地 `gradlew test`
+> （187 类、1144 例）、`gradlew loaderTest`（3 类、4 例）与完整 `gradlew build`（含 11 项 GameTest）全部通过。
+
 ## 已知但决定不改的点
 
 | # | 位置 | 内容 | 不修理由 |
