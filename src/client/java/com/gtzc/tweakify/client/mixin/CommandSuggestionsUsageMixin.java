@@ -1,13 +1,12 @@
 package com.gtzc.tweakify.client.mixin;
 
 import com.gtzc.tweakify.TweakifyMod;
-import com.gtzc.tweakify.client.state.CommandUsageHints;
+import com.gtzc.tweakify.client.state.CommandAnnotationLayout;
+import com.gtzc.tweakify.client.state.CommandAnnotationRenderer;
 import com.gtzc.tweakify.config.FunctionConfig;
-import com.gtzc.tweakify.config.TweakifyModConfig;
 import com.gtzc.tweakify.util.HookProbe;
+import com.mojang.brigadier.Message;
 import com.mojang.brigadier.suggestion.Suggestion;
-import fi.dy.masa.malilib.util.GuiUtils;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.CommandSuggestions;
@@ -17,28 +16,22 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.Redirect;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * 更好的指令了解：在命令补全窗口每条建议的右侧显示该指令的用法参数。
- *
- * <p>在原版绘制完整个补全列表后叠加：逐可见行取 Brigadier smart usage，
- * 右对齐到列表右边缘，空间不足时按可用宽度截断并加省略号；
- * 只对指令/子指令名建议生效，参数建议不显示。
- * 注入失败时由探针记录，功能退回原版。
+ * 更好的指令了解（候选行渲染）：用自定义绘制替换原版补全列表的文本绘制，
+ * 统一处理「指令用途」右侧用法提示与「指令注释」中英双语候选 / 自定义样式；
+ * 指令注释开启时隐藏原版候选悬停提示，Tab 仍补全原始内容。
  */
 @Mixin(targets = "net.minecraft.client.gui.components.CommandSuggestions$SuggestionsList")
 public class CommandSuggestionsUsageMixin {
-	// 用法列的目标宽度（像素）：加宽补全弹窗，给右侧用法留出空间。
-	@Unique
-	private static final int USAGE_COLUMN_WIDTH = 110;
-
 	@Unique
 	private static final AtomicBoolean TWEAKIFY$COMMAND_USAGE_PROBE = new AtomicBoolean();
+	@Unique
+	private static final AtomicBoolean TWEAKIFY$COMMAND_ANNOTATION_TOOLTIP_PROBE = new AtomicBoolean();
 
 	@Shadow
 	@Final
@@ -58,78 +51,42 @@ public class CommandSuggestionsUsageMixin {
 	@Final
 	private Rect2i rect;
 
-	// 弹窗在原版按最长建议文本定宽，右侧没有剩余空间：有用法提示时补一块预算，
-	// 只在建议重建时执行一次；没有任一提示时保持原版宽度，避免参数补全留白。
-	@Inject(method = "<init>", at = @At("RETURN"))
-	private void tweakify$widenForUsageHints(CallbackInfo ci) {
-		FunctionConfig functions = TweakifyMod.config().functions;
-		if (!functions.commandUsageHint) {
-			return;
-		}
-		boolean hasUsage = false;
-		for (Suggestion suggestion : this.suggestionList) {
-			if (CommandUsageHints.hintFor(suggestion.apply(this.originalContents),
-				functions.commandUsageHintSubcommands) != null) {
-				hasUsage = true;
-				break;
-			}
-		}
-		if (!hasUsage) {
-			return;
-		}
-		int screenRight = GuiUtils.getScaledWindowWidth();
-		int extra = Math.min(USAGE_COLUMN_WIDTH, screenRight - (this.rect.getX() + this.rect.getWidth()));
-		if (extra > 0) {
-			this.rect.setWidth(this.rect.getWidth() + extra);
-		}
-	}
+	@Shadow
+	@Final
+	private CommandSuggestions this$0;
 
-	@Inject(method = "extractRenderState", at = @At("TAIL"), require = 0)
-	private void tweakify$drawUsageHints(GuiGraphicsExtractor graphics, int mouseX, int mouseY, CallbackInfo ci) {
+	// 替换单行建议文本的绘制调用：按当前配置绘制双语或用法信息；行号由 y 坐标反推。
+	@Redirect(method = "extractRenderState", at = @At(value = "INVOKE",
+		target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text("
+			+ "Lnet/minecraft/client/gui/Font;Ljava/lang/String;III)V"), require = 0)
+	private void tweakify$drawSuggestionRow(GuiGraphicsExtractor graphics, Font font, String text, int x, int y,
+			int color) {
 		HookProbe.markOnce(TWEAKIFY$COMMAND_USAGE_PROBE, "commandUsageHint");
 		FunctionConfig functions = TweakifyMod.config().functions;
-		if (!functions.commandUsageHint) {
+		int row = Math.max(0, (y - (this.rect.getY() + 2)) / 12);
+		int index = this.offset + row;
+		if (!functions.betterCommandHints || index < 0 || index >= this.suggestionList.size()) {
+			graphics.text(font, text, x, y, color);
 			return;
 		}
-		Font font = Minecraft.getInstance().font;
-		int lineHeight = CommandSuggestions.LINE_HEIGHT;
-		int rows = Math.min(this.suggestionList.size() - this.offset, this.rect.getHeight() / lineHeight);
-		for (int row = 0; row < rows; row++) {
-			int index = this.offset + row;
-			Suggestion suggestion = this.suggestionList.get(index);
-			String usage = CommandUsageHints.hintFor(suggestion.apply(this.originalContents),
-				functions.commandUsageHintSubcommands);
-			if (usage == null || usage.isEmpty()) {
-				continue;
-			}
-			int textX = this.rect.getX() + 1;
-			int y = this.rect.getY() + 2 + row * lineHeight;
-			int suggestionRight = textX + font.width(suggestion.getText());
-			int rightEdge = this.rect.getX() + this.rect.getWidth() - 2;
-			int available = rightEdge - suggestionRight - 6;
-			if (available < 16) {
-				continue;
-			}
-			String shown = fit(font, usage, available);
-			if (shown.isEmpty()) {
-				continue;
-			}
-			int color = index == this.current ? 0xFFC8C8C8 : 0xFF8A8A8A;
-			graphics.text(font, shown, rightEdge - font.width(shown), y, color);
-		}
+		Suggestion suggestion = this.suggestionList.get(index);
+		CommandAnnotationLayout layout = ((CommandAnnotationLayout.Owner) (Object) this.this$0)
+			.tweakify$getCommandAnnotationLayout();
+		CommandAnnotationRenderer.drawSuggestion(graphics, font, suggestion, text, x, y, color,
+			index == this.current, this.originalContents, this.rect.getX() + this.rect.getWidth() - 2,
+			layout, functions);
 	}
 
-	// 按可用像素宽度截断，超出时以省略号结尾。
-	@Unique
-	private static String fit(Font font, String usage, int available) {
-		String ellipsis = "…";
-		if (font.width(usage) <= available) {
-			return usage;
+	// 指令注释开启后隐藏候选旁的悬停提示（参考实现行为）。
+	@Redirect(method = "extractRenderState", at = @At(value = "INVOKE",
+		target = "Lcom/mojang/brigadier/suggestion/Suggestion;getTooltip()Lcom/mojang/brigadier/Message;"),
+		require = 0)
+	private Message tweakify$hideAnnotationTooltip(Suggestion suggestion) {
+		HookProbe.markOnce(TWEAKIFY$COMMAND_ANNOTATION_TOOLTIP_PROBE, "commandAnnotationTooltip");
+		FunctionConfig functions = TweakifyMod.config().functions;
+		if (functions.betterCommandHints && functions.commandAnnotation) {
+			return null;
 		}
-		int budget = available - font.width(ellipsis);
-		if (budget <= 0) {
-			return "";
-		}
-		return font.plainSubstrByWidth(usage, budget) + ellipsis;
+		return suggestion.getTooltip();
 	}
 }

@@ -64,6 +64,11 @@ final class ConfigMigration {
 			config.functions.hotkeyItemGroups = legacyString(root, "hotkeyMergeCreativeItemEntries");
 			changed = true;
 		}
+		// 更好的指令了解拆分为指令用途/指令注释后，旧快捷键迁移到新的根开关。
+		if (!root.has("hotkeyBetterCommandHints") && root.has("hotkeyCommandUsageHint")) {
+			config.functions.hotkeyBetterCommandHints = legacyString(root, "hotkeyCommandUsageHint");
+			changed = true;
+		}
 		// 优化标签已移除快捷键：旧文件里的字段没有对应配置字段，Gson 会忽略；
 		// 这里标记一次修正，让下一次写盘把旧键清掉。
 		if (root.has("hotkeyMiniHudFpsOptimization")) {

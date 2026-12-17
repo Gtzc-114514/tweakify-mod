@@ -291,9 +291,21 @@ final class FunctionCatalogEntries {
 		entries.add(child("rightClickHarvest", "rightClickHarvestRadius"));
 		entries.add(child("rightClickHarvest", "rightClickHarvestHungerLevel"));
 		entries.add(child("rightClickHarvest", "rightClickHarvestExperienceType"));
-		// 更好的指令了解（功能标签）：命令补全列表右侧显示指令用法。
-		entries.add(function("commandUsageHint", true));
+		// 更好的指令了解（功能标签）：指令用途与指令注释；指令用途迁移为子设置。
+		entries.add(function("betterCommandHints", true));
+		entries.add(child("betterCommandHints", "commandUsageHint", true));
 		entries.add(child("commandUsageHint", "commandUsageHintSubcommands"));
+		entries.add(child("betterCommandHints", "commandAnnotation"));
+		entries.add(child("commandAnnotation", "commandAnnotationOrder"));
+		entries.add(child("commandAnnotation", "commandAnnotationLayout"));
+		entries.add(child("commandAnnotation", "commandAnnotationRows"));
+		entries.add(child("commandAnnotation", "commandAnnotationEnglishNormalColor"));
+		entries.add(child("commandAnnotation", "commandAnnotationEnglishSelectedColor"));
+		entries.add(child("commandAnnotation", "commandAnnotationEnglishItalic"));
+		entries.add(child("commandAnnotation", "commandAnnotationChineseNormalColor"));
+		entries.add(child("commandAnnotation", "commandAnnotationChineseSelectedColor"));
+		entries.add(child("commandAnnotation", "commandAnnotationChineseItalic"));
+		entries.add(child("commandAnnotation", "commandAnnotationCustomLabels"));
 		// 更好的聊天框（功能标签）：时间戳、头像、重复压缩、历史数量与聊天输入/框选/进度条子设置。
 		entries.add(function("betterChat", true));
 		entries.add(child("betterChat", "chatTimestamp"));
@@ -314,5 +326,9 @@ final class FunctionCatalogEntries {
 		entries.add(child("chatTextSelection", "chatSelectionColor"));
 		entries.add(child("chatTextSelection", "chatSelectionOpacity"));
 		entries.add(child("chatTextSelection", "chatSelectionAutoCopy"));
+		// 潜行右键陶罐：从陶罐里取出物品（功能标签，仅单人/局域网主机生效）。
+		entries.add(function("decoratedPotTakeItem", true));
+		// 共享坐标（功能标签）：{ctp} 分享坐标、点击请求传送与 /ctp 邀请。
+		entries.add(function("sharedCoordinates", true));
 	}
 }

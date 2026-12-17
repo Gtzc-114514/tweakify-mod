@@ -75,6 +75,7 @@ public abstract class ChatComponentBetterChatMixin {
 		ChatBetterState.migrate(last, merged, count);
 		// 不在这里直接全量重建显示行：高频重复（如命令方块刷屏）合并到下一 tick 统一刷新。
 		ChatBetterState.requestRefresh();
+		ChatBetterState.consumePendingSenderForMessage(content, signature);
 		ci.cancel();
 	}
 
@@ -97,7 +98,8 @@ public abstract class ChatComponentBetterChatMixin {
 		}
 		ChatBetterState.recordReceived(message);
 		if (source == GuiMessageSource.PLAYER) {
-			ChatBetterState.recordSender(message, ChatBetterState.consumePendingSender());
+			ChatBetterState.recordSender(message,
+				ChatBetterState.consumePendingSenderForMessage(content, signature));
 		}
 	}
 

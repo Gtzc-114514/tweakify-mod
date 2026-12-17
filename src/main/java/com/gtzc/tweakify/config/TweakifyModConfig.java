@@ -112,6 +112,9 @@ public class TweakifyModConfig {
 	// 盔甲架姿态预设列表字段名：内容是姿态代码（default / salute 等），不参与物品 ID 规范化。
 	public static final String ARMOR_STAND_POSE_PRESETS_FIELD = "armorStandPosePresets";
 
+	// 自定义指令对照字段名：内容是 "路径<TAB>中文"，不参与物品 ID 规范化。
+	public static final String COMMAND_ANNOTATION_CUSTOM_LABELS_FIELD = "commandAnnotationCustomLabels";
+
 	// 「更好的盔甲架」父开关字段名：v5 迁移要把旧配置的盔甲架手臂映射到它。
 	public static final String BETTER_ARMOR_STANDS_FIELD = "betterArmorStands";
 
@@ -510,6 +513,68 @@ public class TweakifyModConfig {
 	public static final String CHAT_TIMESTAMP_FORMAT_SHORT = "short";
 	public static final List<String> SUPPORTED_CHAT_TIMESTAMP_FORMATS = List.of(
 		CHAT_TIMESTAMP_FORMAT_FULL, CHAT_TIMESTAMP_FORMAT_SHORT);
+
+	// 指令注释：候选排列顺序（英文在前 / 中文在前 / 只显示中文 / 只显示英文）。
+	public static final String COMMAND_ANNOTATION_ORDER_ENGLISH_FIRST = "english_first";
+	public static final String COMMAND_ANNOTATION_ORDER_CHINESE_FIRST = "chinese_first";
+	public static final String COMMAND_ANNOTATION_ORDER_CHINESE_ONLY = "chinese_only";
+	public static final String COMMAND_ANNOTATION_ORDER_ENGLISH_ONLY = "english_only";
+	public static final List<String> SUPPORTED_COMMAND_ANNOTATION_ORDERS = List.of(
+		COMMAND_ANNOTATION_ORDER_ENGLISH_FIRST, COMMAND_ANNOTATION_ORDER_CHINESE_FIRST,
+		COMMAND_ANNOTATION_ORDER_CHINESE_ONLY, COMMAND_ANNOTATION_ORDER_ENGLISH_ONLY);
+
+	// 指令注释：候选布局（紧凑冒号 / 双列对齐）。
+	public static final String COMMAND_ANNOTATION_LAYOUT_COMPACT = "compact";
+	public static final String COMMAND_ANNOTATION_LAYOUT_COLUMNS = "columns";
+	public static final List<String> SUPPORTED_COMMAND_ANNOTATION_LAYOUTS = List.of(
+		COMMAND_ANNOTATION_LAYOUT_COMPACT, COMMAND_ANNOTATION_LAYOUT_COLUMNS);
+
+	// 指令注释：候选行数档位（10 / 15 / 20 / 自动）。
+	public static final String COMMAND_ANNOTATION_ROWS_TEN = "ten";
+	public static final String COMMAND_ANNOTATION_ROWS_FIFTEEN = "fifteen";
+	public static final String COMMAND_ANNOTATION_ROWS_TWENTY = "twenty";
+	public static final String COMMAND_ANNOTATION_ROWS_AUTO = "auto";
+	public static final List<String> SUPPORTED_COMMAND_ANNOTATION_ROWS = List.of(
+		COMMAND_ANNOTATION_ROWS_TEN, COMMAND_ANNOTATION_ROWS_FIFTEEN,
+		COMMAND_ANNOTATION_ROWS_TWENTY, COMMAND_ANNOTATION_ROWS_AUTO);
+	public static final int COMMAND_ANNOTATION_ROWS_TEN_LIMIT = 10;
+	public static final int COMMAND_ANNOTATION_ROWS_FIFTEEN_LIMIT = 15;
+	public static final int COMMAND_ANNOTATION_ROWS_TWENTY_LIMIT = 20;
+
+	// 指令注释：配色（与参考模组同一组颜色，ARGB 在客户端枚举里映射）。
+	public static final String COMMAND_ANNOTATION_COLOR_WHITE = "white";
+	public static final String COMMAND_ANNOTATION_COLOR_GRAY = "gray";
+	public static final String COMMAND_ANNOTATION_COLOR_AQUA = "aqua";
+	public static final String COMMAND_ANNOTATION_COLOR_BLUE = "blue";
+	public static final String COMMAND_ANNOTATION_COLOR_GREEN = "green";
+	public static final String COMMAND_ANNOTATION_COLOR_YELLOW = "yellow";
+	public static final String COMMAND_ANNOTATION_COLOR_GOLD = "gold";
+	public static final String COMMAND_ANNOTATION_COLOR_PINK = "pink";
+	public static final String COMMAND_ANNOTATION_COLOR_RED = "red";
+	public static final List<String> SUPPORTED_COMMAND_ANNOTATION_COLORS = List.of(
+		COMMAND_ANNOTATION_COLOR_WHITE, COMMAND_ANNOTATION_COLOR_GRAY, COMMAND_ANNOTATION_COLOR_AQUA,
+		COMMAND_ANNOTATION_COLOR_BLUE, COMMAND_ANNOTATION_COLOR_GREEN, COMMAND_ANNOTATION_COLOR_YELLOW,
+		COMMAND_ANNOTATION_COLOR_GOLD, COMMAND_ANNOTATION_COLOR_PINK, COMMAND_ANNOTATION_COLOR_RED);
+
+	// 指令注释参考实现默认配色：英文普通浅青 / 选中黄色，中文普通浅绿 / 选中黄色。
+	public static final String DEFAULT_COMMAND_ANNOTATION_ENGLISH_NORMAL_COLOR = COMMAND_ANNOTATION_COLOR_AQUA;
+	public static final String DEFAULT_COMMAND_ANNOTATION_ENGLISH_SELECTED_COLOR = COMMAND_ANNOTATION_COLOR_YELLOW;
+	public static final String DEFAULT_COMMAND_ANNOTATION_CHINESE_NORMAL_COLOR = COMMAND_ANNOTATION_COLOR_GREEN;
+	public static final String DEFAULT_COMMAND_ANNOTATION_CHINESE_SELECTED_COLOR = COMMAND_ANNOTATION_COLOR_YELLOW;
+
+	// 指令注释行数档位 → 行数上限（auto 返回 Integer.MAX_VALUE，按屏幕高度截断）。
+	public static int commandAnnotationRowsLimit(String code) {
+		if (COMMAND_ANNOTATION_ROWS_TEN.equals(code)) {
+			return COMMAND_ANNOTATION_ROWS_TEN_LIMIT;
+		}
+		if (COMMAND_ANNOTATION_ROWS_FIFTEEN.equals(code)) {
+			return COMMAND_ANNOTATION_ROWS_FIFTEEN_LIMIT;
+		}
+		if (COMMAND_ANNOTATION_ROWS_TWENTY.equals(code)) {
+			return COMMAND_ANNOTATION_ROWS_TWENTY_LIMIT;
+		}
+		return Integer.MAX_VALUE;
+	}
 
 	// 更好的聊天框：历史消息条数与显示行上限（原版固定 100）。
 	public static final int MIN_CHAT_HISTORY_LIMIT = 50;
@@ -1301,7 +1366,8 @@ public class TweakifyModConfig {
 		return CUSTOM_ITEM_GROUPS_FIELD.equals(name)
 			|| LOCATOR_HEAD_INCLUDED_PLAYERS_FIELD.equals(name)
 			|| LOCATOR_HEAD_EXCLUDED_PLAYERS_FIELD.equals(name)
-			|| ARMOR_STAND_POSE_PRESETS_FIELD.equals(name);
+			|| ARMOR_STAND_POSE_PRESETS_FIELD.equals(name)
+			|| COMMAND_ANNOTATION_CUSTOM_LABELS_FIELD.equals(name);
 	}
 
 	// 高亮预设列表：整行是编码后的预设，必须走专用 codec，不能当作物品/实体 ID 清洗。

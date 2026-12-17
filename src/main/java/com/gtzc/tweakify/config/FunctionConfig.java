@@ -94,7 +94,14 @@ public final class FunctionConfig extends ConfigSection {
 			FieldSanitizer.of("rightClickHarvestExperienceType", this::sanitizeHarvestExperienceType),
 			FieldSanitizer.of("chatTimestampFormat", this::sanitizeChatTimestampFormat),
 			FieldSanitizer.of("chatHistoryLimit", this::sanitizeChatHistoryLimit),
-			FieldSanitizer.of("chatRaise", this::sanitizeChatRaise));
+			FieldSanitizer.of("chatRaise", this::sanitizeChatRaise),
+			FieldSanitizer.of("commandAnnotationOrder", this::sanitizeCommandAnnotationOrder),
+			FieldSanitizer.of("commandAnnotationLayout", this::sanitizeCommandAnnotationLayout),
+			FieldSanitizer.of("commandAnnotationRows", this::sanitizeCommandAnnotationRows),
+			FieldSanitizer.of("commandAnnotationEnglishNormalColor", this::sanitizeCommandAnnotationEnglishNormalColor),
+			FieldSanitizer.of("commandAnnotationEnglishSelectedColor", this::sanitizeCommandAnnotationEnglishSelectedColor),
+			FieldSanitizer.of("commandAnnotationChineseNormalColor", this::sanitizeCommandAnnotationChineseNormalColor),
+			FieldSanitizer.of("commandAnnotationChineseSelectedColor", this::sanitizeCommandAnnotationChineseSelectedColor));
 		// 启动期校验：新增数值/枚举字段忘记登记校验器时直接失败。
 		assertSanitizerCoverage(fieldNamesOf(this.sanitizers));
 	}
@@ -801,12 +808,49 @@ public final class FunctionConfig extends ConfigSection {
 	// 经验结算方式：none（无）/ cost（消耗 0 ~ 2 点）/ reward（奖励 0 ~ 2 点）。
 	public volatile String rightClickHarvestExperienceType = TweakifyModConfig.HARVEST_EXPERIENCE_NONE;
 
-	// 更好的指令了解：命令补全列表在每条指令右侧显示该指令的用法参数。
-	public volatile boolean commandUsageHint = true;
-	public volatile String hotkeyCommandUsageHint = "";
+	// 更好的指令了解：指令用途与指令注释的总开关。
+	public volatile boolean betterCommandHints = true;
+	public volatile String hotkeyBetterCommandHints = "";
 
-	// 补全子指令时也显示用法；关闭后只显示一级指令。
+	// 子设置：指令用途，命令补全列表在每条指令右侧显示该指令的用法参数。
+	public volatile boolean commandUsageHint = true;
+
+	// 指令用途的子设置：补全子指令时也显示用法；关闭后只显示一级指令。
 	public volatile boolean commandUsageHintSubcommands = true;
+
+	// 子设置：指令注释，为聊天框添加中英双语指令候选和中文参数提示。
+	public volatile boolean commandAnnotation = false;
+
+	// 指令注释显示样式：排列顺序、候选布局、候选行数与英文/中文普通/选中配色和斜体。
+	public volatile String commandAnnotationOrder = TweakifyModConfig.COMMAND_ANNOTATION_ORDER_ENGLISH_FIRST;
+	public volatile String commandAnnotationLayout = TweakifyModConfig.COMMAND_ANNOTATION_LAYOUT_COMPACT;
+	public volatile String commandAnnotationRows = TweakifyModConfig.COMMAND_ANNOTATION_ROWS_TEN;
+	public volatile String commandAnnotationEnglishNormalColor =
+		TweakifyModConfig.DEFAULT_COMMAND_ANNOTATION_ENGLISH_NORMAL_COLOR;
+	public volatile String commandAnnotationEnglishSelectedColor =
+		TweakifyModConfig.DEFAULT_COMMAND_ANNOTATION_ENGLISH_SELECTED_COLOR;
+	public volatile boolean commandAnnotationEnglishItalic = false;
+	public volatile String commandAnnotationChineseNormalColor =
+		TweakifyModConfig.DEFAULT_COMMAND_ANNOTATION_CHINESE_NORMAL_COLOR;
+	public volatile String commandAnnotationChineseSelectedColor =
+		TweakifyModConfig.DEFAULT_COMMAND_ANNOTATION_CHINESE_SELECTED_COLOR;
+	public volatile boolean commandAnnotationChineseItalic = false;
+
+	// 自定义指令对照：每行 "指令路径<TAB>中文"；优先于内置词条。
+	volatile List<String> commandAnnotationCustomLabels = new ArrayList<>();
+
+	public List<String> getCommandAnnotationCustomLabels() {
+		List<String> labels = this.commandAnnotationCustomLabels;
+		return labels == null ? List.of() : labels;
+	}
+
+	// 潜行右键陶罐：从陶罐里取出物品（仅单人/局域网主机生效）。
+	public volatile boolean decoratedPotTakeItem = false;
+	public volatile String hotkeyDecoratedPotTakeItem = "";
+
+	// 共享坐标：聊天框输入 {ctp} 分享坐标，点击坐标请求传送到管理员所在位置。
+	public volatile boolean sharedCoordinates = false;
+	public volatile String hotkeySharedCoordinates = "";
 
 	// 更好的聊天框：时间戳、头像、重复消息压缩与历史数量的总开关。
 	public volatile boolean betterChat = true;
@@ -1638,6 +1682,91 @@ public final class FunctionConfig extends ConfigSection {
 		}
 		LOGGER.warn("Clamping chatRaise from {} to {}", chatRaise, clamped);
 		chatRaise = clamped;
+		return true;
+	}
+
+	// 修正不合法的指令注释排列顺序。
+	private boolean sanitizeCommandAnnotationOrder() {
+		if (TweakifyModConfig.isSupportedValue(
+			TweakifyModConfig.SUPPORTED_COMMAND_ANNOTATION_ORDERS, commandAnnotationOrder)) {
+			return false;
+		}
+		LOGGER.warn("Ignoring unsupported command annotation order: {}", commandAnnotationOrder);
+		commandAnnotationOrder = TweakifyModConfig.COMMAND_ANNOTATION_ORDER_ENGLISH_FIRST;
+		return true;
+	}
+
+	// 修正不合法的指令注释候选布局。
+	private boolean sanitizeCommandAnnotationLayout() {
+		if (TweakifyModConfig.isSupportedValue(
+			TweakifyModConfig.SUPPORTED_COMMAND_ANNOTATION_LAYOUTS, commandAnnotationLayout)) {
+			return false;
+		}
+		LOGGER.warn("Ignoring unsupported command annotation layout: {}", commandAnnotationLayout);
+		commandAnnotationLayout = TweakifyModConfig.COMMAND_ANNOTATION_LAYOUT_COMPACT;
+		return true;
+	}
+
+	// 修正不合法的指令注释行数档位。
+	private boolean sanitizeCommandAnnotationRows() {
+		if (TweakifyModConfig.isSupportedValue(
+			TweakifyModConfig.SUPPORTED_COMMAND_ANNOTATION_ROWS, commandAnnotationRows)) {
+			return false;
+		}
+		LOGGER.warn("Ignoring unsupported command annotation rows: {}", commandAnnotationRows);
+		commandAnnotationRows = TweakifyModConfig.COMMAND_ANNOTATION_ROWS_TEN;
+		return true;
+	}
+
+	// 修正不合法的指令注释英文普通颜色。
+	private boolean sanitizeCommandAnnotationEnglishNormalColor() {
+		if (TweakifyModConfig.isSupportedValue(
+			TweakifyModConfig.SUPPORTED_COMMAND_ANNOTATION_COLORS, commandAnnotationEnglishNormalColor)) {
+			return false;
+		}
+		LOGGER.warn("Ignoring unsupported command annotation English normal color: {}",
+			commandAnnotationEnglishNormalColor);
+		commandAnnotationEnglishNormalColor =
+			TweakifyModConfig.DEFAULT_COMMAND_ANNOTATION_ENGLISH_NORMAL_COLOR;
+		return true;
+	}
+
+	// 修正不合法的指令注释英文选中颜色。
+	private boolean sanitizeCommandAnnotationEnglishSelectedColor() {
+		if (TweakifyModConfig.isSupportedValue(
+			TweakifyModConfig.SUPPORTED_COMMAND_ANNOTATION_COLORS, commandAnnotationEnglishSelectedColor)) {
+			return false;
+		}
+		LOGGER.warn("Ignoring unsupported command annotation English selected color: {}",
+			commandAnnotationEnglishSelectedColor);
+		commandAnnotationEnglishSelectedColor =
+			TweakifyModConfig.DEFAULT_COMMAND_ANNOTATION_ENGLISH_SELECTED_COLOR;
+		return true;
+	}
+
+	// 修正不合法的指令注释中文普通颜色。
+	private boolean sanitizeCommandAnnotationChineseNormalColor() {
+		if (TweakifyModConfig.isSupportedValue(
+			TweakifyModConfig.SUPPORTED_COMMAND_ANNOTATION_COLORS, commandAnnotationChineseNormalColor)) {
+			return false;
+		}
+		LOGGER.warn("Ignoring unsupported command annotation Chinese normal color: {}",
+			commandAnnotationChineseNormalColor);
+		commandAnnotationChineseNormalColor =
+			TweakifyModConfig.DEFAULT_COMMAND_ANNOTATION_CHINESE_NORMAL_COLOR;
+		return true;
+	}
+
+	// 修正不合法的指令注释中文选中颜色。
+	private boolean sanitizeCommandAnnotationChineseSelectedColor() {
+		if (TweakifyModConfig.isSupportedValue(
+			TweakifyModConfig.SUPPORTED_COMMAND_ANNOTATION_COLORS, commandAnnotationChineseSelectedColor)) {
+			return false;
+		}
+		LOGGER.warn("Ignoring unsupported command annotation Chinese selected color: {}",
+			commandAnnotationChineseSelectedColor);
+		commandAnnotationChineseSelectedColor =
+			TweakifyModConfig.DEFAULT_COMMAND_ANNOTATION_CHINESE_SELECTED_COLOR;
 		return true;
 	}
 

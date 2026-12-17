@@ -225,7 +225,11 @@
 		"PlayerDismountEntityMixin",
 		"LivingEntityPetDamageMixin",
 		"BlockBehaviourRandomTickAccess",
-		"PlayerTabOverlayAccessor"
+		"PlayerTabOverlayAccessor",
+		"DecoratedPotTakeMixin",
+		"MultiPlayerGameModeDecoratedPotMixin",
+		"ChatComponentSharedCoordinatesMixin",
+		"CommandSuggestionsAnnotationMixin"
 	],
 	"mixinextras": {
 		"minVersion": "0.5.5"

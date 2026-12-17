@@ -11,6 +11,7 @@ import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.MessageSignature;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.PlayerSkin;
@@ -18,7 +19,11 @@ import net.minecraft.world.entity.player.PlayerSkin;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayDeque;
+import java.util.Collection;
+import java.util.Deque;
 import java.util.IdentityHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -143,8 +148,15 @@ public final class ChatBetterState {
 	// 字形序列（bidi 方向）与列宽（字形宽度）都依赖它，不能只看 Font 实例（Font 是 final 字段）。
 	private static Object cachedStampLanguage;
 
-	// 聊天包处理与消息入列在同一线程：包处理前暂存发送者，入列时取走。
-	private static UUID pendingSender;
+	// 聊天包处理与消息入列可能隔着原版聊天延迟队列：用 FIFO 队列保存待入列玩家消息的
+	// 发送者、原文与签名，入列时按签名或原文匹配，避免单槽字段在延迟期间被新消息覆盖。
+	private static final long PENDING_TTL_MILLIS = 60_000L;
+	private static final int PENDING_LIMIT = 256;
+	private static final Deque<PendingMessage> PENDING_MESSAGES = new ArrayDeque<>();
+
+	public record PendingMessage(UUID sender, String rawContent, MessageSignature signature,
+			String expectedLine, long timestamp, boolean verified) {
+	}
 
 	// 压缩后待重建显示行：高频重复时合并到下一 tick 统一重建，避免每条重复都全量重算。
 	private static boolean refreshPending;
@@ -157,14 +169,189 @@ public final class ChatBetterState {
 
 	// ---- 发送者：ClientPacketListener 在聊天包处理前调用 ----
 
-	public static void setPendingSender(UUID sender) {
-		pendingSender = sender;
+	public static synchronized void queuePendingMessage(UUID sender, String rawContent, MessageSignature signature) {
+		queuePendingMessage(sender, rawContent, signature, null, true);
 	}
 
-	public static UUID consumePendingSender() {
-		UUID sender = pendingSender;
-		pendingSender = null;
-		return sender;
+	public static synchronized void queuePendingMessage(UUID sender, String rawContent, MessageSignature signature,
+			String expectedLine, boolean verified) {
+		long now = System.currentTimeMillis();
+		prunePendingMessages(now);
+		while (PENDING_MESSAGES.size() >= PENDING_LIMIT) {
+			PENDING_MESSAGES.pollFirst();
+		}
+		PENDING_MESSAGES.addLast(new PendingMessage(sender, rawContent, signature, expectedLine, now, verified));
+	}
+
+	public static synchronized PendingMessage peekPendingMessage() {
+		prunePendingMessages(System.currentTimeMillis());
+		return PENDING_MESSAGES.peekFirst();
+	}
+
+	// 按聊天签名（有签名消息）或装饰后完整行/尾部边界匹配（无签名/伪装聊天）查找待入列元数据；
+	// 无签名时从最新条目向前找且跳过带签名的条目，避免命中被丢弃旧消息的残留条目；
+	// 不消费队列，避免非协议消息或未命中消息把其它发送者元数据消耗掉。
+	public static synchronized PendingMessage selectPendingMessage(Component content, MessageSignature signature) {
+		prunePendingMessages(System.currentTimeMillis());
+		if (PENDING_MESSAGES.isEmpty()) {
+			return null;
+		}
+		if (signature != null) {
+			for (PendingMessage message : PENDING_MESSAGES) {
+				if (signature.equals(message.signature())) {
+					return message;
+				}
+			}
+			return null;
+		}
+		String visible = content.getString();
+		for (PendingMessage message : PENDING_MESSAGES) {
+			if (message.signature() != null || message.rawContent() == null) {
+				continue;
+			}
+			if (message.expectedLine() != null && visible.equals(message.expectedLine())) {
+				return message;
+			}
+		}
+		for (var iterator = PENDING_MESSAGES.descendingIterator(); iterator.hasNext(); ) {
+			PendingMessage message = iterator.next();
+			if (message.signature() != null || message.rawContent() == null || message.expectedLine() != null) {
+				continue;
+			}
+			if (matchesUnsignedContent(visible, message.rawContent())) {
+				return message;
+			}
+		}
+		return null;
+	}
+
+	// 无签名消息的匹配：优先整行相等，或装饰前缀（如 <Name> ）后以原文结尾；
+	// 要求原文前是分隔边界，避免短原文在长原文中间或跨词尾误命中。
+	static boolean matchesUnsignedContent(String visible, String rawContent) {
+		if (visible == null || rawContent == null || rawContent.isEmpty()) {
+			return false;
+		}
+		if (visible.equals(rawContent)) {
+			return true;
+		}
+		if (!visible.endsWith(rawContent)) {
+			return false;
+		}
+		int boundary = visible.length() - rawContent.length();
+		if (boundary <= 0) {
+			return false;
+		}
+		char before = visible.charAt(boundary - 1);
+		return Character.isWhitespace(before) || before == '>' || before == ']' || before == ')'
+			|| before == ':' || before == '|';
+	}
+
+	// 消费指定待入列条目及其之前的已被屏蔽/过滤旧条目。
+	public static synchronized boolean consumePendingMessage(PendingMessage selected) {
+		if (selected == null) {
+			return false;
+		}
+		prunePendingMessages(System.currentTimeMillis());
+		boolean present = false;
+		for (PendingMessage message : PENDING_MESSAGES) {
+			if (message == selected) {
+				present = true;
+				break;
+			}
+		}
+		if (!present) {
+			return false;
+		}
+		while (!PENDING_MESSAGES.isEmpty()) {
+			PendingMessage polled = PENDING_MESSAGES.pollFirst();
+			if (polled == selected) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	// 消息入列完成时消费匹配的待入列条目；替换消息重投递时队首为合成发送者条目（原文为 null）。
+	public static synchronized UUID consumePendingSenderForMessage(Component content, MessageSignature signature) {
+		prunePendingMessages(System.currentTimeMillis());
+		if (PENDING_MESSAGES.isEmpty()) {
+			return null;
+		}
+		PendingMessage front = PENDING_MESSAGES.peekFirst();
+		if (front.rawContent() == null) {
+			PENDING_MESSAGES.pollFirst();
+			return front.sender();
+		}
+		PendingMessage selected = selectPendingMessage(content, signature);
+		if (selected == null) {
+			return null;
+		}
+		while (!PENDING_MESSAGES.isEmpty()) {
+			PendingMessage polled = PENDING_MESSAGES.pollFirst();
+			if (polled == selected) {
+				return polled.sender();
+			}
+		}
+		return null;
+	}
+
+	// 伪装聊天显示名反查玩家：只接受完整相等或带非名称字符边界的后缀匹配，不做任意子串猜测。
+	public static String resolveDisguisedPlayerName(String displayName, Collection<String> onlineNames) {
+		if (displayName == null || onlineNames == null) {
+			return null;
+		}
+		String trimmed = displayName.strip();
+		if (trimmed.isEmpty()) {
+			return null;
+		}
+		String lowerDisplay = trimmed.toLowerCase(Locale.ROOT);
+		String best = null;
+		for (String name : onlineNames) {
+			if (name == null || name.isEmpty()) {
+				continue;
+			}
+			String lowerName = name.toLowerCase(Locale.ROOT);
+			if (lowerDisplay.equals(lowerName)) {
+				return name;
+			}
+			if (!lowerDisplay.endsWith(lowerName)) {
+				continue;
+			}
+			int boundary = lowerDisplay.length() - lowerName.length();
+			if (boundary <= 0 || !isNameBoundary(lowerDisplay.charAt(boundary - 1))) {
+				continue;
+			}
+			if (best == null || name.length() > best.length()) {
+				best = name;
+			}
+		}
+		return best;
+	}
+
+	private static boolean isNameBoundary(char value) {
+		return !Character.isLetterOrDigit(value) && value != '_' && value != '.' && value != '-';
+	}
+
+	// 替换消息重投递时恢复发送者（rawContent 为 null 的合成条目不再参与协议解析）。
+	public static synchronized void pushPendingSenderFront(UUID sender) {
+		PENDING_MESSAGES.addFirst(new PendingMessage(sender, null, null, null, System.currentTimeMillis(), true));
+	}
+
+	public static synchronized boolean consumePendingSenderIfFront(UUID sender) {
+		PendingMessage message = PENDING_MESSAGES.peekFirst();
+		if (message != null && message.rawContent() == null && sender != null
+			&& sender.equals(message.sender())) {
+			PENDING_MESSAGES.pollFirst();
+			return true;
+		}
+		return false;
+	}
+
+	private static void prunePendingMessages(long now) {
+		while (!PENDING_MESSAGES.isEmpty()
+			&& now - PENDING_MESSAGES.peekFirst().timestamp() > PENDING_TTL_MILLIS) {
+			PENDING_MESSAGES.pollFirst();
+		}
 	}
 
 	public static void recordSender(GuiMessage message, UUID sender) {
@@ -391,7 +578,7 @@ public final class ChatBetterState {
 	// 清空聊天或断线时释放全部状态。
 	public static void clear() {
 		STATES.clear();
-		pendingSender = null;
+		PENDING_MESSAGES.clear();
 		refreshPending = false;
 	}
 }

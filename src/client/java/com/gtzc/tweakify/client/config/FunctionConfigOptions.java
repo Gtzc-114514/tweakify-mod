@@ -1009,14 +1009,54 @@ public final class FunctionConfigOptions {
 	public static final ConfigOptionList RIGHT_CLICK_HARVEST_EXPERIENCE_TYPE = new ConfigOptionList(
 		"rightClickHarvestExperienceType", HarvestExperienceType.NONE).apply(ConfigOptionKeys.GENERAL_KEY);
 
-	// 更好的指令了解：命令补全列表在每条指令右侧显示该指令的用法参数。
-	public static final ConfigBooleanHotkeyed COMMAND_USAGE_HINT = new ConfigBooleanHotkeyed(
-		"commandUsageHint", true, "", ConfigOptionKeys.TOGGLE_HOTKEY_SETTINGS)
+	// 更好的指令了解：指令用途与指令注释的总开关。
+	public static final ConfigBooleanHotkeyed BETTER_COMMAND_HINTS = new ConfigBooleanHotkeyed(
+		"betterCommandHints", true, "", ConfigOptionKeys.TOGGLE_HOTKEY_SETTINGS)
 		.apply(ConfigOptionKeys.GENERAL_KEY);
 
-	// 补全子指令时也显示用法；关闭后只显示一级指令。
+	// 子设置：指令用途，命令补全列表在每条指令右侧显示该指令的用法参数。
+	public static final ConfigBoolean COMMAND_USAGE_HINT = new ConfigBoolean(
+		"commandUsageHint", true).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 指令用途的子设置：补全子指令时也显示用法。
 	public static final ConfigBoolean COMMAND_USAGE_HINT_SUBCOMMANDS = new ConfigBoolean(
 		"commandUsageHintSubcommands", true).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 子设置：指令注释，为聊天框添加中英双语指令候选和中文参数提示。
+	public static final ConfigBoolean COMMAND_ANNOTATION = new ConfigBoolean(
+		"commandAnnotation", false).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 指令注释显示样式。
+	public static final ConfigOptionList COMMAND_ANNOTATION_ORDER = new ConfigOptionList(
+		"commandAnnotationOrder", CommandAnnotationOrder.ENGLISH_FIRST).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	public static final ConfigOptionList COMMAND_ANNOTATION_LAYOUT = new ConfigOptionList(
+		"commandAnnotationLayout", CommandAnnotationLayout.COMPACT).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	public static final ConfigOptionList COMMAND_ANNOTATION_ROWS = new ConfigOptionList(
+		"commandAnnotationRows", CommandAnnotationRows.TEN).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	public static final ConfigOptionList COMMAND_ANNOTATION_ENGLISH_NORMAL_COLOR = new ConfigOptionList(
+		"commandAnnotationEnglishNormalColor", CommandAnnotationColor.AQUA).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	public static final ConfigOptionList COMMAND_ANNOTATION_ENGLISH_SELECTED_COLOR = new ConfigOptionList(
+		"commandAnnotationEnglishSelectedColor", CommandAnnotationColor.YELLOW).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	public static final ConfigBoolean COMMAND_ANNOTATION_ENGLISH_ITALIC = new ConfigBoolean(
+		"commandAnnotationEnglishItalic", false).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	public static final ConfigOptionList COMMAND_ANNOTATION_CHINESE_NORMAL_COLOR = new ConfigOptionList(
+		"commandAnnotationChineseNormalColor", CommandAnnotationColor.GREEN).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	public static final ConfigOptionList COMMAND_ANNOTATION_CHINESE_SELECTED_COLOR = new ConfigOptionList(
+		"commandAnnotationChineseSelectedColor", CommandAnnotationColor.YELLOW).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	public static final ConfigBoolean COMMAND_ANNOTATION_CHINESE_ITALIC = new ConfigBoolean(
+		"commandAnnotationChineseItalic", false).apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 自定义指令对照：每行 "指令路径<TAB>中文"。
+	public static final ConfigStringList COMMAND_ANNOTATION_CUSTOM_LABELS = new ConfigStringList(
+		"commandAnnotationCustomLabels", ImmutableList.of()).apply(ConfigOptionKeys.LISTS_KEY);
 
 	// 更好的聊天框：时间戳、头像、重复消息压缩与历史数量的总开关。
 	public static final ConfigBooleanHotkeyed BETTER_CHAT = new ConfigBooleanHotkeyed(
@@ -1049,5 +1089,15 @@ public final class FunctionConfigOptions {
 	public static final ConfigInteger CHAT_RAISE = new ConfigInteger(
 		"chatRaise", TweakifyModConfig.DEFAULT_CHAT_RAISE,
 		TweakifyModConfig.MIN_CHAT_RAISE, TweakifyModConfig.MAX_CHAT_RAISE, true)
+		.apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 潜行右键陶罐：从陶罐里取出物品（仅单人/局域网主机生效）。
+	public static final ConfigBooleanHotkeyed DECORATED_POT_TAKE_ITEM = new ConfigBooleanHotkeyed(
+		"decoratedPotTakeItem", false, "", ConfigOptionKeys.TOGGLE_HOTKEY_SETTINGS)
+		.apply(ConfigOptionKeys.GENERAL_KEY);
+
+	// 共享坐标：{ctp} 分享坐标、点击坐标请求传送与 /ctp 邀请。
+	public static final ConfigBooleanHotkeyed SHARED_COORDINATES = new ConfigBooleanHotkeyed(
+		"sharedCoordinates", false, "", ConfigOptionKeys.TOGGLE_HOTKEY_SETTINGS)
 		.apply(ConfigOptionKeys.GENERAL_KEY);
 }

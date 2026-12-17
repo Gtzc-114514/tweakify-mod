@@ -35,6 +35,7 @@ import com.gtzc.tweakify.client.state.PiglinArmorSwapState;
 import com.gtzc.tweakify.client.state.QuickRightClickPayload;
 import com.gtzc.tweakify.client.state.QuickRightClickService;
 import com.gtzc.tweakify.client.state.ResourcePackCompatibilitySelfCheck;
+import com.gtzc.tweakify.client.state.SharedCoordinatesService;
 import com.gtzc.tweakify.client.state.TickClock;
 import com.gtzc.tweakify.client.state.UseCooldownState;
 import com.gtzc.tweakify.client.ui.ScrollMemory;
@@ -60,6 +61,7 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallba
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -99,6 +101,8 @@ public class TweakifyModClient implements ClientModInitializer, IInitializationH
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
 			// 上一会话被 dropAllTasks 丢弃的断线清理先补齐，再开始新会话。
 			DISCONNECT_CLEANUP.runPending();
+			SharedCoordinatesService.resetSession();
+			SharedCoordinatesService.refreshIntegratedAdmins(client);
 			ChatInputMemoryState.beginSession();
 			// 新会话的注册表可能不同：清空物品收藏的虚影解析缓存，首次渲染重新解码。
 			ItemFavoriteService.reset();
@@ -182,7 +186,13 @@ public class TweakifyModClient implements ClientModInitializer, IInitializationH
 					.then(ClientCommands.argument("id", IntegerArgumentType.integer(1))
 						.executes(ctx -> ScreenshotChatCards.delete(
 							ctx.getArgument("id", Integer.class)) ? 1 : 0))));
+			// 共享坐标：/ctp 邀请与聊天框内可点击的请求/接受/拒绝命令。
+			SharedCoordinatesService.registerCommands(dispatcher);
 		});
+
+		// 共享坐标：发送聊天前校验超长并替换 {ctp} 为带当前坐标的协议消息。
+		ClientSendMessageEvents.ALLOW_CHAT.register(SharedCoordinatesService::allowOutgoingChat);
+		ClientSendMessageEvents.MODIFY_CHAT.register(SharedCoordinatesService::modifyOutgoingChat);
 
 		// 掉落物寿命调长依赖 ItemEntity.tick 里对 discard() 的可选重定向。
 		// 它用 require = 0 避免拖垮启动，因此改用行为探针确认：
@@ -229,6 +239,8 @@ public class TweakifyModClient implements ClientModInitializer, IInitializationH
 		ItemFavoriteService.reset();
 		// Jade 兼容缓存的页眉/页脚组件属于上一会话，断线时释放。
 		JadeTabListCompat.reset();
+		// 共享坐标的待处理邀请/请求与可信管理员名单按会话隔离。
+		SharedCoordinatesService.resetSession();
 	}
 
 	// 收尾线程等待超时后的同步兜底：窗口已关闭，宁可多花一点时间也不能丢最后一份数据。
@@ -262,6 +274,10 @@ public class TweakifyModClient implements ClientModInitializer, IInitializationH
 		ExplosionRangeState.tick(client);
 		// 雕刻书架可视化：解析准星目标，必要时向集成服务端请求最新内容。
 		ChiseledBookshelfVisualizer.tick(client);
+		// 共享坐标：周期性刷新集成服务端管理员名单（内部带节流）。
+		SharedCoordinatesService.refreshIntegratedAdmins(client);
+		// 共享坐标：批量邀请逐条按间隔发送，避免同 tick 刷屏被服务器限流。
+		SharedCoordinatesService.tickOutgoingInvites(client);
 		// 设备就绪后记录一次渲染后端，便于排查 Vulkan/OpenGL 差异。
 		logRenderBackendOnce();
 		// 远程服务器下服务端类功能不会生效，提示一次避免以为是开关失效。
@@ -280,8 +296,8 @@ public class TweakifyModClient implements ClientModInitializer, IInitializationH
 		remoteServerLogged = true;
 		TweakifyMod.LOGGER.warn("Connected to a remote server: server-side features (anvil, shovel snow, item despawn, "
 			+ "slime spawn, farmland, pick block, smithing, iron golem minecart, bone meal, active crawling, "
-			+ "thrown spawn eggs, right click harvest, cobweb/fluid/slime/honey physics, frost walker jump fix, "
-			+ "dismount entity, inventory quick right click, armor stand poses/redstone) "
+			+ "thrown spawn eggs, right click harvest, decorated pot take item, cobweb/fluid/slime/honey physics, "
+			+ "frost walker jump fix, dismount entity, inventory quick right click, armor stand poses/redstone) "
 			+ "only work in single player or on a LAN host");
 	}
 

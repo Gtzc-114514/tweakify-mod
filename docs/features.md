@@ -146,6 +146,7 @@
 | `rightClickHarvestRadius` 按锄头范围收割 | 手持铜/铁锄收割十字范围，金/钻石锄 3x3，下界合金锄 5x5 菱形；可可豆、甘蔗与仙人掌不参与范围；参与收割的每个方块各消耗 1 点锄头耐久（范围收割最多 13 点） | 布尔值 | 开 |
 | `rightClickHarvestHungerLevel` 饥饿消耗 | 每次收获的饥饿消耗：`none` 无 / `low` 半倍 / `normal` 标准 / `high` 双倍；饥饿值为 0 时不收割 | 选项 | `none` |
 | `rightClickHarvestExperienceType` 经验结算 | `none` 无 / `cost` 消耗 0 ~ 2 点 / `reward` 奖励 0 ~ 2 点；`cost` 模式下经验等级不足时不收割 | 选项 | `none` |
+| `decoratedPotTakeItem` 陶罐取物 | 潜行状态下右键装有物品的陶罐时每次取出一个物品并放入背包（背包满时掉在脚边）；未潜行、空陶罐或权限不足时保持原版；仅在单人/局域网生效 | 布尔值 | 关 |
 | `itemGroups` 物品分组 | 基岩版风格分组：分类页把楼梯、台阶、羊毛等同类物品折叠成组图标，点击图标上的 `+` / `-` 展开/收起，展开的成员紧跟在图标之后并使用专用底板；悬停在组图标上只显示组名 | 布尔值 | 关 |
 | `itemGroupsSort` 组内排序 | `default` 保持物品栏原顺序 / `alphabetical` 按物品 ID 字母序（组图标随之变化） | 选项 | `default` |
 | `itemGroupsShowItems` 显示组内物品 | 展开状态下图标每 1.5 秒轮播一个组内物品，而不是固定显示首个物品 | 布尔值 | 关 |
@@ -224,14 +225,27 @@
 | `copyItemIdNamespace` 保留命名空间 | 复制时保留命名空间前缀（`minecraft:stone`）；关闭后只复制路径部分（`stone`） | 布尔值 | 开 |
 | `copyItemIdCloseContainer` 复制后关闭界面 | 在容器界面复制物品 ID 后自动关闭该界面 | 布尔值 | 关 |
 | `copyItemIdChatMessage` 聊天栏提示 | 复制成功后在聊天栏显示可点击复制的 ID；关闭后只写入剪贴板 | 布尔值 | 开 |
+| `sharedCoordinates` 共享坐标 | 聊天框输入 `{ctp}`（可夹在文字中，如 `我在{ctp}`）显示当前坐标并保留前后文字（超长消息会提示不展开）；可信管理员分享的坐标可被其他玩家点击请求传送，管理员可在聊天栏点击接受或拒绝；管理员可用 `/ctp @玩家名` 邀请玩家传送到自己的位置（`/ctp @a` 邀请除自己外所有在线玩家，`/ctp ` 后 TAB 补全 `@a`、`@s` 与在线玩家名），被邀请者接受后管理员需再点击确认才会执行传送；专用服务器无法读取其他玩家权限时允许对分享坐标发起请求，由实际管理员端确认 | 布尔值 | 关 |
 
 #### 命令与盔甲架
 
 | 功能 | 说明 | 类型 | 默认值 |
 | --- | --- | --- | --- |
 | `nbtAutocomplete` NBT 自动补全 | 在聊天栏命令输入框里补全键名：物品组件方括号内补全数据组件 ID，NBT 花括号内补全常用键名（CustomName、NoAI 等）；只在光标处于键名位置且原版没有候选时接管，按已输入前缀匹配 | 布尔值 | 关 |
-| `commandUsageHint` 更好的指令了解 | 命令补全列表在每条指令右侧显示该指令的用法参数（不含指令名），右对齐并在空间不足时省略；只对指令/子指令名生效，物品 ID、玩家名等参数补全不显示 | 布尔值 | 开 |
-| `commandUsageHintSubcommands` 包含子指令用法 | 子设置：补全子指令时也显示其剩余参数用法；关闭后只显示一级指令的用法 | 布尔值 | 开 |
+| `betterCommandHints` 更好的指令了解 | 总开关：包含子设置「指令用途」与「指令注释」；关闭时两者都不生效 | 布尔值 | 开 |
+| `commandUsageHint` 指令用途 | 子设置：命令补全列表在每条指令右侧显示该指令的用法参数（不含指令名），右对齐并在空间不足时省略；只对指令/子指令名生效，物品 ID、玩家名等参数补全不显示 | 布尔值 | 开 |
+| `commandUsageHintSubcommands` 包含子指令用法 | 子设置（指令用途）：补全子指令时也显示其剩余参数用法；关闭后只显示一级指令的用法 | 布尔值 | 开 |
+| `commandAnnotation` 指令注释 | 子设置：为聊天框添加中英双语指令候选和中文参数提示，覆盖原版全部指令、子指令、游戏规则以及物品/方块/实体/效果/附魔/属性/生物群系等参数 ID 候选，支持自定义显示样式；与指令用途同时开启时指令用途在左、指令注释在右（英文在前：英文/用途/中文；中文在前：用途/中文/英文；只显示中文：用途/中文；只显示英文：英文/用途），缺少翻译时保持列对齐，窗口过窄自动回退紧凑单行并截断，避免超出屏幕 | 布尔值 | 关 |
+| `commandAnnotationOrder` 候选排列 | 中英文候选顺序：`english_first` 英文在前 / `chinese_first` 中文在前 / `chinese_only` 只显示中文 / `english_only` 只显示英文 | 选项 | `english_first` |
+| `commandAnnotationLayout` 候选布局 | `compact` 紧凑（冒号分隔）/ `columns` 双列（按字体宽度分别左对齐，不加冒号） | 选项 | `compact` |
+| `commandAnnotationRows` 候选行数 | 补全候选最多显示的行数：`ten` 10 行 / `fifteen` 15 行 / `twenty` 20 行 / `auto` 自动（按屏幕高度截断） | 选项 | `ten` |
+| `commandAnnotationEnglishNormalColor` 英文普通颜色 | 未选中的英文候选颜色 | 选项 | `aqua` |
+| `commandAnnotationEnglishSelectedColor` 英文选中颜色 | 当前选中的英文候选颜色 | 选项 | `yellow` |
+| `commandAnnotationEnglishItalic` 英文斜体 | 英文候选使用斜体显示 | 布尔值 | 关 |
+| `commandAnnotationChineseNormalColor` 中文普通颜色 | 未选中的中文注释颜色 | 选项 | `green` |
+| `commandAnnotationChineseSelectedColor` 中文选中颜色 | 当前选中的中文注释颜色 | 选项 | `yellow` |
+| `commandAnnotationChineseItalic` 中文斜体 | 中文注释使用斜体显示 | 布尔值 | 关 |
+| `commandAnnotationCustomLabels` 自定义指令对照 | 每行一个自定义对照（指令路径与中文之间用一个制表符分隔，如 `/gamemode creative<TAB>创造模式`）；优先于内置词条 | 字符串列表 | 空 |
 | `betterArmorStands` 更好的盔甲架 | 盔甲架姿态与手臂的总开关；关闭时下面的子项全部不生效。姿态与红石判定在集成服务端执行，仅单人/局域网生效 | 布尔值 | 关 |
 | `armorStandPoses` 盔甲架姿态 | 空手潜行右键盔甲架时循环到下一个预设姿态（参考基岩版）；潜行+空手时不再取下装备（取下请松开潜行），其余右键操作保持原版 | 布尔值 | 开 |
 | `armorStandPosesRedstone` 红石驱动姿态 | 红石脉冲的上升沿让盔甲架循环到下一个预设姿态；持续通电不会反复切换，区块重载后首次观测也不会误切 | 布尔值 | 开 |
@@ -239,6 +253,8 @@
 | `armorStandArms` 盔甲架手臂 | 所有盔甲架默认显示手臂；单人/局域网下可直接把物品放上双手；远程服务器只影响本地渲染 | 布尔值 | 关 |
 | `armorStandArmsOnlyWithItems` 仅持物时显示 | 只给手中拿着物品的盔甲架强制显示手臂 | 布尔值 | 关 |
 | `armorStandArmsOnlySmall` 仅小型盔甲架 | 只对小型盔甲架强制显示手臂 | 布尔值 | 关 |
+
+> 指令注释的全部内置词条（指令路径、通用 token、游戏规则、参数枚举与用法参数名）都存放在四份语言文件的 `tweakify-mod.command_annotation.*` 键中，未硬编码在 Java 代码里。
 
 </details>
 
